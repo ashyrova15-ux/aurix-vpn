@@ -4,6 +4,7 @@ window.AURIX_CONFIG = {
   bot: 'aurixvpn_official_bot',// ник бота без @
   support: 'https://t.me/aurixvpn_official_bot',
   api: 'https://jcqiebpbkkljymqusfwv.supabase.co/functions/v1/aurix', // база AURIX: вход, подписка, друзья
+  apk: 'app/AURIX.apk',        // приложение для Android
   ownerApi: 'https://jcqiebpbkkljymqusfwv.supabase.co/functions/v1/owner', // страница владельца
   siteUrl: '',                 // адрес сайта, если нужен свой домен (пусто = текущий адрес)
 

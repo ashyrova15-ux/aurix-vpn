@@ -10,6 +10,8 @@ install:['Установить','Install','Gurnamak'],
 off:['Отключено','Disconnected','Öçürilen'], con:['Подключаем','Connecting','Birikdirilýär'], on:['Подключено','Connected','Birikdirildi'],
 tap_on:['Нажмите, чтобы подключить','Tap to connect','Birikdirmek üçin basyň'], finding:['Ищем самый быстрый сервер','Finding the fastest server','Iň çalt serweri gözleýäris'],
 need:['Оформите подписку, чтобы подключить','Get a plan to connect','Birikmek üçin ýazylyş alyň'],
+tap_off:['Нажмите на логотип, чтобы отключить','Tap the logo to disconnect','Öçürmek üçin nyşana basyň'],
+apk:['Приложение для Android','Android app','Android programmasy'], apk_tg:['Файл придёт в чат с ботом','The bot will send you the file','Faýl bot çatyna geler'], apk_web:['Скачать без Google Play','Download without Google Play','Google Play-siz ýüklemek'], apk_ok:['Файл отправлен в чат с ботом','The file is in your bot chat','Faýl bot çatyna iberildi'],
 connect:['Подключить','Connect','Birikdirmek'], disconnect:['Отключить','Disconnect','Öçürmek'],
 auto:['Сервер выбирается сам','Server is picked for you','Serwer özi saýlanýar'],
 plan:['Подписка','Plan','Ýazylyş'], no_plan:['Пока не оформлена','Not active yet','Entek ýok'], till_s:['До %','Until %','% çenli'], get_plan:['Оформить','Get plan','Almak'], renew:['Продлить','Extend','Uzaltmak'],
@@ -178,8 +180,10 @@ function share(){if(tg)return shareTG();if(navigator.share)navigator.share({titl
 let ask=null;
 const iOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 let os=iOS?'ios':/android/i.test(navigator.userAgent)?'android':/windows/i.test(navigator.userAgent)?'windows':'ios';
+const inApp=/AurixApp/.test(navigator.userAgent);
+async function apk(){if(tg){try{const r=await call('/app',{init:tg.initData});if(!r.ok)throw 0;toast(t('apk_ok'));setTimeout(()=>tg.close(),1300);return}catch(e){tg.openLink(new URL(C.apk,location.href.split('#')[0]).href);return}}location.href=C.apk}
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
-function installUI(){const can=tg?!!(tg.addToHomeScreen&&tg.isVersionAtLeast&&tg.isVersionAtLeast('8.0')):!standalone();$$('.js-inst').forEach(e=>e.hidden=!can)}
+function installUI(){const can=inApp?false:tg?!!(tg.addToHomeScreen&&tg.isVersionAtLeast&&tg.isVersionAtLeast('8.0')):!standalone();$$('.js-inst').forEach(e=>e.hidden=!can);$$('.js-apk').forEach(e=>e.hidden=inApp||os!=='android');$('#apkSub').textContent=t(tg?'apk_tg':'apk_web')}
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;installUI()});
 addEventListener('appinstalled',()=>{ask=null;$$('.js-inst').forEach(e=>e.hidden=true);toast(t('installed'))});
 function install(){if(tg){tg.addToHomeScreen();return}if(ask){ask.prompt();ask.userChoice.finally(()=>{ask=null})}else open(iOS?'ios':'inst')}
@@ -209,8 +213,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
     case'share-tg':if(C.api&&!logged())login();else shareTG();break;
     case'copy':if(C.api&&!logged())login();else copy(refLink());break;
     case'support':if(tg)tg.openTelegramLink(C.support);else window.open(C.support,'_blank','noopener');break;
-    case'lang':lang=d.l;mem.set('aurix-lang',lang);render();break;
+    case'lang':lang=d.l;mem.set('aurix-lang',lang);render();installUI();break;
     case'install':install();break;
+    case'apk':apk();break;
     case'setup':openSetup();break;
     case'os':os=d.o;render();break;
     case'get':url(C.client[os]);break;
