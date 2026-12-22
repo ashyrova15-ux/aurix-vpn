@@ -74,10 +74,10 @@ if(fromTG){const s=document.createElement('script');s.src='https://telegram.org/
 
 /* ===== база: свой профиль, подписка и друзья ===== */
 async function call(path,body){const r=await fetch(C.api+path,{method:'POST',headers:{'content-type':'application/json',...(S.token?{'x-aurix-token':S.token}:{})},body:JSON.stringify(body||{})});if(r.status===401)return{denied:true};if(!r.ok)throw new Error(r.status);return r.json()}
-function take(m){user={id:m.id,first_name:m.name,username:m.username};S.me=user;S.code=String(m.id);S.joined=m.joined;S.bonus=m.bonus;S.key=m.key;
+function take(m){user={id:m.id,first_name:m.name,username:m.username,admin:!!m.admin};S.me=user;S.code=String(m.id);S.joined=m.joined;S.bonus=m.bonus;S.key=m.key;
   if(C.live||m.until>Date.now())S.until=m.until;save();render()}
 async function pull(){if(!C.api||!(tg||S.token))return;try{const m=await call('/me',tg?{init:tg.initData}:{});if(m.denied){if(!tg)forget()}else take(m)}catch(e){}}
-function forget(){S.token='';S.me=null;S.key='';S.joined=S.bonus=0;S.code='';S.until=0;user=null;if(vpn!=='off'){command('disconnect');set('off')}save();render()}
+function forget(){S.token='';S.me=null;S.key='';S.joined=S.bonus=0;S.code='';S.until=0;user=null;if($('#s-owner').classList.contains('cur'))go('home');if(vpn!=='off'){command('disconnect');set('off')}save();render()}
 let ticket=null,poll=0;
 async function login(){ticket=null;const b=$('#lgGo');b.removeAttribute('href');b.classList.add('wait');open('login');
   try{const x=await call('/login');if(!x.url)throw 0;ticket={code:x.code,secret:x.secret,end:Date.now()+6e5};b.href=x.url;b.classList.remove('wait')}catch(e){close();toast(t('lg_err'))}}
@@ -139,7 +139,7 @@ function render(){
   $('#planBtn').textContent=t(active()?'renew':'get_plan');$('#planBtn').classList.toggle('hot',!active()||left()<=3);
   $$('.js-refs').forEach(e=>e.textContent=refText());$$('.js-refl').forEach(e=>e.textContent=refLong());
   $('#refLink').textContent=refLink().replace('https://','');
-  $('#nJoin').textContent=S.joined;$('#nDays').textContent=S.bonus;$$('.js-guest').forEach(e=>e.hidden=logged()||!C.api);$('#lgOut').hidden=!S.token||!!tg;
+  $('#nJoin').textContent=S.joined;$('#nDays').textContent=S.bonus;$$('.js-guest').forEach(e=>e.hidden=logged()||!C.api);$('#ownRow').hidden=!(S.me&&S.me.admin&&logged());$('#lgOut').hidden=!S.token||!!tg;
   const name=user?[user.first_name,user.last_name].filter(Boolean).join(' '):t('guest');
   $('#uname').textContent=name;$('#ava').textContent=[...name][0]||'A';$('#uid').textContent=user?(user.username?'@'+user.username:'ID '+user.id):'AURIX VPN';
   $$('#langs button').forEach(b=>b.classList.toggle('sel',b.dataset.l===lang));
@@ -156,8 +156,8 @@ function render(){
 }
 
 /* ===== экраны и окна ===== */
-const PAGES=['home','friends','me'];
-function go(p){if(!PAGES.includes(p))p='home';$$('.scr').forEach(e=>e.classList.toggle('cur',e.id==='s-'+p));$$('#nav button').forEach(b=>{const s=b.dataset.p===p;b.classList.toggle('sel',s);s?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});scrollTo(0,0)}
+const PAGES=['home','friends','me','owner'];
+function go(p){if(!PAGES.includes(p)||(p==='owner'&&!(S.me&&S.me.admin)))p='home';$$('.scr').forEach(e=>e.classList.toggle('cur',e.id==='s-'+p));$$('#nav button').forEach(b=>{const s=b.dataset.p===(p==='owner'?'me':p);b.classList.toggle('sel',s);s?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});scrollTo(0,0)}
 let cur=null, pushed=false, skip=0, back=null;
 function hide(){if(!cur)return;$('#sh-'+cur).classList.remove('show');$('#veil').classList.remove('show');cur=null;try{tg&&tg.BackButton&&tg.BackButton.hide()}catch(e){}if(back&&back.focus)back.focus({preventScroll:true})}
 function open(id){const el=$('#sh-'+id);if(!el)return;if(cur)$('#sh-'+cur).classList.remove('show');else{back=document.activeElement;try{history.pushState({sheet:1},'');pushed=true}catch(e){}}
@@ -217,6 +217,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
     case'import':if(C.live&&C.subBase&&S.key)command('import',S.key);else toast(t('later'));break;
     case'setup-ok':S.setup=true;save();close();go('home');break;
   }});
+
+/* для owner.js */
+window.AURIX={go,open,close,toast,date,days,money,openTG:u=>{if(tg)tg.openTelegramLink(u);else window.open(u,'_blank','noopener')},
+  owner:async b=>{const r=await fetch(C.ownerApi,{method:'POST',headers:{'content-type':'application/json',...(S.token?{'x-aurix-token':S.token}:{})},body:JSON.stringify({...b,...(tg?{init:tg.initData}:{})})});if(!r.ok)throw new Error(r.status);return r.json()}};
 
 /* ===== старт ===== */
 if(S.token&&S.me)user=S.me;

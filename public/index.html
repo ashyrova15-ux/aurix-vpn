@@ -146,7 +146,12 @@ body.on .sub{color:#CFEFFF;font-weight:700;font-size:17px}
 @media (max-height:640px){.top{height:52px}.auto{margin-top:9px}.row{min-height:62px;padding-top:8px;padding-bottom:8px}.hero{padding-bottom:10px}}
 @media (min-width:700px){:root{--w:500px}.app{padding-left:20px;padding-right:20px}.sheet{bottom:50%;border-radius:30px;padding-bottom:24px;transform:translate(-50%,calc(50% + 24px));opacity:0;transition:.22s}.sheet.show{transform:translate(-50%,50%);opacity:1}.grab{display:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-a.big{text-decoration:none}.big.wait{opacity:.5;pointer-events:none}[hidden]{display:none!important}.row.solo{background:var(--panel);box-shadow:inset 0 0 0 1px var(--line);width:100%;margin-top:14px;border-radius:22px}
+a.big{text-decoration:none}.big.wait{opacity:.5;pointer-events:none}[hidden]{display:none!important}.ohead{display:flex;align-items:center;justify-content:space-between;gap:12px}.ohead .pt{margin:0}#s-owner .nums{margin-top:12px}
+.ochart{margin-top:12px;padding:16px;border-radius:22px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line)}.ochart p{margin:0 0 12px;font-weight:700;font-size:15px}#oBars{display:flex;align-items:flex-end;gap:5px;height:84px}#oBars i{flex:1;border-radius:4px 4px 0 0;background:#0A8CFF;min-height:2px;position:relative}#oBars i.z{background:var(--line)}#oBars i span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font:700 11px Manrope,sans-serif;color:var(--mut)}.oax{display:flex;justify-content:space-between;color:var(--mut);font-size:12.5px;margin-top:7px}
+#oq{width:100%;height:52px;margin:14px 0;padding:0 18px;border:0;border-radius:26px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line);color:inherit;font:600 16px Manrope,sans-serif}#oq::placeholder{color:var(--mut)}
+#oList .tag{flex:none;font-size:13px;font-weight:700;color:var(--mut)}#oList .tag.y{color:#22D3EE}#oList .row b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ofacts{margin:14px 0 0}.ofacts div{display:flex;justify-content:space-between;gap:16px;padding:10px 0;box-shadow:inset 0 -1px 0 var(--line)}.ofacts dt{color:var(--mut)}.ofacts dd{margin:0;font-weight:700;text-align:right}.ogift{display:flex;gap:8px}.ogift .chip{flex:1;padding:0 6px}
+.row.solo{background:var(--panel);box-shadow:inset 0 0 0 1px var(--line);width:100%;margin-top:14px;border-radius:22px}
 </style>
 </head>
 <body>
@@ -221,6 +226,7 @@ a.big{text-decoration:none}.big.wait{opacity:.5;pointer-events:none}[hidden]{dis
   <section class="scr page" id="s-me">
     <div class="who"><div class="ava disp" id="ava"></div><div><b id="uname"></b><small id="uid"></small></div></div>
     <button class="big js-guest" data-a="login" style="margin:0 0 14px" hidden><svg class="ic"><use href="#i-plane"/></svg><span data-t="lg"></span></button>
+    <button class="row solo" id="ownRow" data-a="owner" style="margin:0 0 14px" hidden><svg class="ic"><use href="#i-friends"/></svg><div class="tx"><b>Страница владельца</b><small>Люди, подписки, оплаты</small></div><svg class="ic go"><use href="#i-chev"/></svg></button>
     <div class="rows">
       <button class="row" data-a="open" data-s="pay"><svg class="ic"><use href="#i-card"/></svg><div class="tx"><b data-t="plan"></b><small id="planTxt2"></small></div><svg class="ic go"><use href="#i-chev"/></svg></button>
       <button class="row" data-a="setup"><svg class="ic"><use href="#i-phones"/></svg><div class="tx"><b data-t="dev"></b><small data-t="dev_s"></small></div><svg class="ic go"><use href="#i-chev"/></svg></button>
@@ -233,6 +239,15 @@ a.big{text-decoration:none}.big.wait{opacity:.5;pointer-events:none}[hidden]{dis
     <div class="rows" id="docs" hidden></div>
     <button class="chip" id="lgOut" data-a="logout" data-t="out" style="margin:18px auto 0;display:block" hidden></button>
     <p class="law" data-t="law"></p>
+  </section>
+  <section class="scr page" id="s-owner">
+    <div class="ohead"><h1 class="pt disp">Владелец</h1><button class="chip" data-a="owner">Обновить</button></div>
+    <div class="nums"><div><b class="disp" id="oUsers">0</b><small>всего людей</small></div><div><b class="disp" id="oToday">0</b><small>заходили сегодня</small></div></div>
+    <div class="nums"><div><b class="disp" id="oActive">0</b><small>подписок сейчас</small></div><div><b class="disp" id="oRub">0 ₽</b><small>оплачено</small></div></div>
+    <div class="ochart"><p>Сколько людей заходило, 14 дней</p><div id="oBars" role="img"></div><div class="oax"><span id="oFrom"></span><span>сегодня</span></div></div>
+    <input id="oq" type="search" placeholder="Имя, @ник или ID" aria-label="Поиск" autocomplete="off" enterkeyhint="search">
+    <div class="rows" id="oList"></div>
+    <p class="law" id="oNote"></p>
   </section>
   </main>
 </div>
@@ -277,6 +292,14 @@ a.big{text-decoration:none}.big.wait{opacity:.5;pointer-events:none}[hidden]{dis
   <ol class="steps"><li><b data-t="lg1"></b><small data-t="lg1s"></small></li><li><b data-t="lg2"></b></li><li><b data-t="lg3"></b><small data-t="lg3s"></small></li></ol>
   <a class="big" id="lgGo" data-a="lg-go" target="_blank" rel="noopener"><svg class="ic"><use href="#i-plane"/></svg><span data-t="lg_go"></span></a>
 </div>
+<div class="sheet" id="sh-person" role="dialog" aria-modal="true" aria-labelledby="h-person"><div class="grab"></div>
+  <div class="sh"><h2 class="disp" id="h-person"></h2><button class="x" data-a="close" aria-label="×"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <p class="sp" id="oWho"></p>
+  <dl class="ofacts" id="oFacts"></dl>
+  <p class="lbl">Подарить подписку</p>
+  <div class="ogift"><button class="chip" data-a="gift" data-n="7">+7 дней</button><button class="chip" data-a="gift" data-n="30">+30 дней</button><button class="chip" data-a="gift" data-n="90">+90 дней</button></div>
+  <a class="big alt" id="oWrite" target="_blank" rel="noopener">Написать в Telegram</a>
+</div>
 <div class="sheet" id="sh-ios" role="dialog" aria-modal="true" aria-labelledby="h-ios"><div class="grab"></div>
   <div class="sh"><h2 class="disp" id="h-ios" data-t="ios_t"></h2><button class="x" data-a="close" aria-label="×"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <ol class="steps"><li><b data-t="i1"></b><small data-t="i1s"></small></li><li><b data-t="i2"></b></li><li><b data-t="i3"></b></li></ol>
@@ -291,5 +314,6 @@ a.big{text-decoration:none}.big.wait{opacity:.5;pointer-events:none}[hidden]{dis
 
 <script src="config.js"></script>
 <script src="app.js"></script>
+<script src="owner.js"></script>
 </body>
 </html>
