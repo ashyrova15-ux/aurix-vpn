@@ -27,6 +27,7 @@ document.addEventListener('click',async e=>{
   const a=e.target.closest('[data-a]'),r=e.target.closest('#oList .row');
   if(r){person(list[+r.dataset.n]);A.open('person');return}
   if(e.target.closest('#oWrite')){e.preventDefault();A.openTG('https://t.me/'+who.username);return}
+  if(e.target.closest('#oNews')){A.openTG('https://t.me/'+A.bot+'?start=news');return}
   if(!a)return;
   if(a.dataset.a==='owner'){A.go('owner');load()}
   if(a.dataset.a==='gift'&&who){const n=+a.dataset.n,id=who.id,name=who.name||'человеку';if(!confirm('Подарить '+A.days(n)+': '+name+'?'))return;

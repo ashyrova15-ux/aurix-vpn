@@ -12,6 +12,9 @@ const TXT = {
         ask: 'Напишите вопрос прямо сюда, можно со скриншотом. Мы ответим в этом чате.',
         got: 'Получили. Ответим здесь.', login: 'Войти на сайт AURIX под вашим именем? Нажимайте «Да», только если вы сами только что открыли эту ссылку на сайте.', yes: 'Да, это я', in: 'Готово. Вернитесь на сайт.', old: 'Ссылка устарела. Откройте вход на сайте ещё раз.',
         get: 'Скачать для Android', app: 'Приложение AURIX для Android.\n\n1. Нажмите на файл, затем «Установить».\n2. Если телефон спросит, разрешите Telegram устанавливать приложения.\n3. Откройте AURIX и войдите через Telegram.\n\nУ вас iPhone? Там файл не подойдёт: откройте AURIX в Safari и выберите «На экран „Домой“».',
+        renew: 'Продлить', d3: (d: string) => `Подписка AURIX закончится ${d}. Продлите заранее: дни прибавятся к оставшимся.`, d1: (d: string) => `Подписка AURIX закончится ${d}, осталось меньше суток.`, d0: () => 'Подписка AURIX закончилась. Продлите, чтобы снова подключаться.',
+        mute: 'Не присылать новости', muted: 'Хорошо, новости больше не пришлём. Напоминания о подписке останутся. Вернуть новости: /news',
+        unmute: 'Новости снова включены.',
         off: 'Поддержка ещё настраивается. Напишите чуть позже.' },
   en: { hi: n => `<b>${n}, this is AURIX</b>\n\nOne button turns your VPN on and off. The server is picked for you.\n\nOpen the app to start.`,
         open: 'Open AURIX', share: 'Invite a friend', help: 'Support',
@@ -19,6 +22,9 @@ const TXT = {
         ask: 'Send your question here, a screenshot helps. We will reply in this chat.',
         got: 'Got it. We will reply here.', login: 'Sign in to the AURIX site as you? Tap Yes only if you have just opened this link on the site yourself.', yes: 'Yes, it is me', in: 'Done. Go back to the site.', old: 'This link has expired. Start signing in on the site again.',
         get: 'Get the Android app', app: 'AURIX for Android.\n\n1. Tap the file, then Install.\n2. If asked, allow Telegram to install apps.\n3. Open AURIX and sign in with Telegram.\n\nOn iPhone this file will not work: open AURIX in Safari and choose Add to Home Screen.',
+        renew: 'Extend', d3: (d: string) => `Your AURIX plan ends on ${d}. Extend early and the days add up.`, d1: (d: string) => `Your AURIX plan ends on ${d}, less than a day left.`, d0: () => 'Your AURIX plan has ended. Extend it to connect again.',
+        mute: 'Stop news', muted: 'OK, no more news. Plan reminders will stay. Turn news back on: /news',
+        unmute: 'News is on again.',
         off: 'Support is being set up. Please write a bit later.' },
   tk: { hi: n => `<b>${n}, bu AURIX</b>\n\nVPN-i bir düwme açýar we öçürýär. Serwer özi saýlanýar.\n\nBaşlamak üçin programmany açyň.`,
         open: 'AURIX-i açmak', share: 'Dostuňy çagyr', help: 'Goldaw',
@@ -26,6 +32,9 @@ const TXT = {
         ask: 'Soragyňyzy şu ýere ýazyň, skrinşot hem bolýar. Şu çatda jogap bereris.',
         got: 'Aldyk. Şu ýerde jogap bereris.', login: 'AURIX saýtyna öz adyňyz bilen girmelimi? Bu salgyny saýtda ýaňy özüňiz açan bolsaňyz, «Hawa» basyň.', yes: 'Hawa, bu men', in: 'Taýýar. Saýta dolanyň.', old: 'Salgynyň möhleti gutardy. Saýtda täzeden girip görüň.',
         get: 'Android üçin ýüklemek', app: 'Android üçin AURIX.\n\n1. Faýla, soň «Gurnamak» düwmesine basyň.\n2. Telefon sorasa, Telegrama programma gurnamaga rugsat beriň.\n3. AURIX-i açyp, Telegram arkaly giriň.\n\niPhone-da bu faýl işlemeýär: AURIX-i Safari-de açyp, baş ekrana goşuň.',
+        renew: 'Uzaltmak', d3: (d: string) => `AURIX ýazylyşyňyz ${d} gutarýar. Öňünden uzaltsaňyz, günler goşulýar.`, d1: (d: string) => `AURIX ýazylyşyňyz ${d} gutarýar, bir günden az galdy.`, d0: () => 'AURIX ýazylyşyňyz gutardy. Täzeden birikmek üçin uzaldyň.',
+        mute: 'Habar ibermäň', muted: 'Bolýar, habar ibermeris. Ýazylyş ýatlatmalary galar. Habarlary açmak: /news',
+        unmute: 'Habarlar täzeden açyldy.',
         off: 'Goldaw heniz sazlanýar. Biraz soňrak ýazyň.' }
 };
 const say = (u: J) => (TXT as J)[(u.language_code || 'ru').slice(0, 2)] || TXT.ru;
@@ -68,7 +77,7 @@ async function api(method: string, body: J): Promise<J> {
   return r.json();
 }
 const send = (chat_id: J, text: string, more: J = {}) => api('sendMessage', { chat_id, text, ...more });
-const enter = (u: J, ref: number | null = null) => db('app_enter', { p_id: u.id, p_name: u.first_name || '', p_username: u.username || null, p_lang: u.language_code || 'ru', p_ref: ref });
+const enter = async (u: J, ref: number | null = null) => db('app_enter', { p_id: u.id, p_name: u.first_name || '', p_username: u.username || null, p_lang: u.language_code || 'ru', p_ref: ref });
 function menu(u: J) {
   const t = say(u), link = `https://t.me/${BOT}?start=ref_${u.id}`;
   return { inline_keyboard: [
@@ -94,6 +103,45 @@ async function sendApp(chat: J, u: J): Promise<boolean> {
   if (!r.ok) console.error('sendDocument', r.description);
   return !!r.ok;
 }
+/* ===== напоминания и рассылка ===== */
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const day = (ts: number, l: string) => l === 'tk' ? new Intl.DateTimeFormat('ru-RU', { day: '2-digit', month: '2-digit', timeZone: 'Europe/Samara' }).format(ts)
+  : new Intl.DateTimeFormat(l === 'en' ? 'en-GB' : 'ru-RU', { day: 'numeric', month: 'long', timeZone: 'Europe/Samara' }).format(ts);
+// 403 = человек остановил бота: больше ему не пишем
+async function deliver(id: J, method: string, body: J): Promise<boolean> {
+  for (let i = 0; i < 2; i++) {
+    const r = await api(method, { chat_id: id, ...body });
+    if (r.ok) return true;
+    if (r.error_code === 429 && i === 0) { await pause(Math.min(30, r.parameters?.retry_after || 3) * 1000); continue; }
+    if (r.error_code === 403) await db('app_flag', { p_id: id, p_blocked: true });
+    return false;
+  }
+  return false;
+}
+async function work() {
+  const stop = Date.now() + 90000;
+  for (const x of await db('app_due_take', { p_n: 200 }) || []) {
+    const u = { language_code: x.lang }, t = say(u), l = String(x.lang).slice(0, 2);
+    await deliver(x.id, 'sendMessage', { text: t['d' + x.kind](day(x.until, l)), reply_markup: { inline_keyboard: [[{ text: t.renew, web_app: { url: SITE + '?go=pay' } }]] } });
+    await pause(45);
+  }
+  while (Date.now() < stop) {
+    const list = await db('app_cast_take', { p_n: 50 }) || [];
+    if (!list.length) break;
+    const done: Record<string, { ok: J[]; bad: J[] }> = {};
+    for (const x of list) {
+      const t = say({ language_code: x.lang });
+      const ok = await deliver(x.id, 'copyMessage', { from_chat_id: x.chat, message_id: x.msg, reply_markup: { inline_keyboard: [[{ text: t.open, web_app: { url: SITE } }], [{ text: t.mute, callback_data: 'mute' }]] } });
+      const d = done[x.cast] ||= { ok: [], bad: [] };
+      (ok ? d.ok : d.bad).push(x.id);
+      await pause(45);
+    }
+    for (const [c, d] of Object.entries(done)) await db('app_cast_mark', { p_cast: Number(c), p_ok: d.ok, p_bad: d.bad });
+  }
+  for (const f of await db('app_cast_finish') || []) await send(f.chat, `Рассылка закончена. Дошло: ${f.sent} из ${f.all}.`);
+}
+const askNews = async (id: J) => { await db('app_cast_wait', { p_on: true }); return send(id, 'Пришлите одно сообщение для всех: текст, фото или видео с подписью. Сначала я покажу, как оно выглядит, и спрошу ещё раз.\n\nПередумали? Отправьте /cancel'); };
+
 async function onUpdate(up: J) {
   const cb = up.callback_query;
   if (cb) {
@@ -102,6 +150,15 @@ async function onUpdate(up: J) {
     const chat = cb.message.chat.id, t = say(cb.from);
     if (cb.data === 'help') return send(chat, t.ask);
     if (cb.data === 'app') { if (!await sendApp(chat, cb.from)) await send(chat, SITE + 'app/AURIX.apk'); return; }
+    if (cb.data === 'mute') { await db('app_flag', { p_id: cb.from.id, p_news: false }); return send(chat, t.muted); }
+    const cast = /^cast_([yn])_(\d{1,15})$/.exec(cb.data || '');
+    if (cast) {
+      if (String(cb.from.id) !== await db('app_admin')) return;
+      const n = await db('app_cast_go', { p_id: Number(cast[2]), p_yes: cast[1] === 'y' });
+      await api('editMessageText', { chat_id: chat, message_id: cb.message.message_id, text: n < 0 ? 'Эта рассылка уже обработана.' : cast[1] === 'n' ? 'Рассылка отменена.' : `Отправляю. Людей: ${n}. Напишу, когда закончу.` });
+      if (n >= 0 && cast[1] === 'y') await work();
+      return;
+    }
     const code = (/^in_([0-9a-f]{24})$/.exec(cb.data || '') || [])[1];
     if (code) {
       await enter(cb.from);
@@ -117,8 +174,10 @@ async function onUpdate(up: J) {
   if (start) {
     const a = start[1] || '', ref = /^ref_(\d{1,15})$/.exec(a), login = /^in_([0-9a-f]{24})$/.exec(a), own = /^own_([0-9a-f]{32})$/.exec(a);
     await enter(m.from, ref ? Number(ref[1]) : null);
+    await db('app_flag', { p_id: id, p_blocked: false });
     if (login) return send(id, t.login, { reply_markup: { inline_keyboard: [[{ text: t.yes, callback_data: 'in_' + login[1] }]] } });
-    if (own && await db('app_claim', { p_hash: await sha(own[1]), p_user: id })) return send(id, 'Вы владелец AURIX. Сюда будут приходить вопросы людей.\n\n/stats покажет, сколько людей и подписок.\n/gift ID дни подарит подписку, например: /gift ' + id + ' 30');
+    if (own && await db('app_claim', { p_hash: await sha(own[1]), p_user: id })) return send(id, 'Вы владелец AURIX. Сюда будут приходить вопросы людей.\n\n/stats покажет, сколько людей и подписок.\n/gift ID дни подарит подписку, например: /gift ' + id + ' 30\n/news отправит сообщение всем');
+    if (a === 'news' && String(id) === await db('app_admin')) return askNews(id);
     return hello(id, m.from);
   }
   if (/^\/id\b/.test(text)) return send(id, String(id));
@@ -138,11 +197,21 @@ async function onUpdate(up: J) {
       const until = await db('app_add_days', { p_id: Number(g[1]), p_days: Number(g[2]) });
       return send(id, 'Готово. Подписка до ' + String(until).slice(0, 10).split('-').reverse().join('.'));
     }
+    if (/^\/news\b/.test(text)) return askNews(id);
+    if (/^\/cancel\b/.test(text)) return send(id, await db('app_cast_wait', { p_on: false }) ? 'Рассылка отменена.' : 'Отменять нечего.');
+    if (!m.reply_to_message && !text.startsWith('/') && await db('app_cast_wait', { p_on: false })) {
+      const c = await db('app_cast_new', { p_chat: id, p_msg: m.message_id });
+      if (!c.n) return send(id, 'Пока некому отправлять: кроме вас, в боте никого нет.');
+      const p = await api('copyMessage', { chat_id: id, from_chat_id: id, message_id: m.message_id });
+      if (!p.ok) return send(id, 'Такое сообщение бот переслать не может. Попробуйте текст, фото или видео: /news');
+      return send(id, `Так это увидят люди. Отправить? Получателей: ${c.n}.`, { reply_markup: { inline_keyboard: [[{ text: 'Отправить всем', callback_data: 'cast_y_' + c.id }], [{ text: 'Отмена', callback_data: 'cast_n_' + c.id }]] } });
+    }
     const src = m.reply_to_message, to = src && ((src.text || src.caption || '').match(/#id(\d+)/) || [])[1];
-    if (!to) return send(id, 'Чтобы ответить человеку, нажмите «Ответить» на сообщении с меткой #id.');
+    if (!to) return send(id, 'Чтобы ответить человеку, нажмите «Ответить» на сообщении с меткой #id. Чтобы написать всем, отправьте /news');
     const r = await api('copyMessage', { chat_id: to, from_chat_id: id, message_id: m.message_id });
     return send(id, r.ok ? 'Отправлено.' : 'Не дошло: человек, возможно, остановил бота.');
   }
+  if (/^\/news\b/.test(text)) { await db('app_flag', { p_id: id, p_news: true }); return send(id, t.unmute); }
   if (!admin) return send(id, t.off);
   await api('copyMessage', { chat_id: admin, from_chat_id: id, message_id: m.message_id });
   await send(admin, `${m.from.first_name || ''}${m.from.username ? ' @' + m.from.username : ''}\n#id${id}\nНажмите «Ответить» на это сообщение, чтобы написать человеку.`);
@@ -165,10 +234,17 @@ export async function handler(req: Request): Promise<Response> {
     if (up) (globalThis as J).EdgeRuntime.waitUntil(onUpdate(up).catch((e) => console.error(e.message)));
     return plain('ok');
   }
+  if (path === '/tick' && req.method === 'POST') {
+    if (!await db('app_tick_ok', { p_key: req.headers.get('x-aurix-tick') || '' })) return plain('no', 403);
+    (globalThis as J).EdgeRuntime.waitUntil(work().catch((e) => console.error(e.message)));
+    return plain('ok');
+  }
   if (path === '/setup') {
     const r = await api('setWebhook', { url: HOOK, secret_token: await hookKey(), allowed_updates: ['message', 'callback_query'] });
     if (!r.ok) return plain('Telegram не принял токен. Проверьте BOT_TOKEN.', 502);
     await api('setMyCommands', { commands: [{ command: 'start', description: 'Открыть AURIX' }, { command: 'app', description: 'Скачать для Android' }, { command: 'help', description: 'Поддержка' }] });
+    const owner = await db('app_admin');
+    if (owner) await api('setMyCommands', { scope: { type: 'chat', chat_id: Number(owner) }, commands: [{ command: 'start', description: 'Открыть AURIX' }, { command: 'stats', description: 'Сколько людей и подписок' }, { command: 'news', description: 'Написать всем' }, { command: 'gift', description: 'Подарить подписку: ID дни' }, { command: 'app', description: 'Скачать для Android' }] });
     await api('setMyShortDescription', { short_description: 'AURIX VPN: одна кнопка, сервер выбирается сам.' });
     await api('setChatMenuButton', { menu_button: { type: 'web_app', text: 'AURIX', web_app: { url: SITE } } });
     return plain('Бот AURIX подключён. Откройте его в Telegram и нажмите /start.');

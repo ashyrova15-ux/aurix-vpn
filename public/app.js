@@ -12,6 +12,12 @@ tap_on:['Нажмите, чтобы подключить','Tap to connect','Biri
 need:['Оформите подписку, чтобы подключить','Get a plan to connect','Birikmek üçin ýazylyş alyň'],
 tap_off:['Нажмите на логотип, чтобы отключить','Tap the logo to disconnect','Öçürmek üçin nyşana basyň'],
 apk:['Приложение для Android','Android app','Android programmasy'], apk_tg:['Файл придёт в чат с ботом','The bot will send you the file','Faýl bot çatyna geler'], apk_web:['Скачать без Google Play','Download without Google Play','Google Play-siz ýüklemek'], apk_ok:['Файл отправлен в чат с ботом','The file is in your bot chat','Faýl bot çatyna iberildi'],
+tr_tag:['Пробный','Trial','Synag'], tr_s:['Один раз, без автосписания','Once, no auto-renewal','Bir gezek, awtomatiki töleg ýok'], tr_btn:['Попробовать','Try it','Synap gör'], tr_row:['% за #','% for #','% üçin #'],
+ob1:['Добро пожаловать в AURIX','Welcome to AURIX','AURIX-e hoş geldiňiz'], ob1s:['Одна кнопка включает защиту. Сервер выбирается сам.','One button turns protection on. The server is picked for you.','Bir düwme goragy açýar. Serwer özi saýlanýar.'],
+ob1g:['Войдите через Telegram, чтобы подписка была с вами на любом устройстве.','Sign in with Telegram to keep your plan on any device.','Ýazylyşyňyz ähli enjamda bolar ýaly Telegram arkaly giriň.'],
+ob2:['Попробуйте AURIX','Try AURIX','AURIX-i synap görüň'], ob2s:['% за #. Один раз, само ничего не спишется.','% for #. Once, and nothing renews by itself.','% üçin #. Bir gezek, awtomatiki töleg ýok.'],
+ob3:['Нажмите на шар','Tap the orb','Şara basyň'], ob3s:['Засветился синим и появился логотип: VPN включён. Нажмите ещё раз, чтобы выключить.','When it glows blue with the logo, VPN is on. Tap again to turn it off.','Gök reňkde ýanyp, nyşan görünse, VPN işleýär. Öçürmek üçin ýene basyň.'],
+next:['Дальше','Next','Indiki'], lat:['Позже','Later','Soň'], ob_go:['Начать','Start','Başlamak'],
 connect:['Подключить','Connect','Birikdirmek'], disconnect:['Отключить','Disconnect','Öçürmek'],
 auto:['Сервер выбирается сам','Server is picked for you','Serwer özi saýlanýar'],
 plan:['Подписка','Plan','Ýazylyş'], no_plan:['Пока не оформлена','Not active yet','Entek ýok'], till_s:['До %','Until %','% çenli'], get_plan:['Оформить','Get plan','Almak'], renew:['Продлить','Extend','Uzaltmak'],
@@ -59,7 +65,7 @@ const date=ts=>{const d=new Date(ts);if(lang==='tm')return d.getDate()+' '+TM[d.
 
 /* ===== данные на этом устройстве ===== */
 const DAY=864e5;
-let S={until:0,since:0,setup:false,code:'',key:'',joined:0,bonus:0,token:'',me:null};
+let S={until:0,since:0,setup:false,code:'',key:'',joined:0,bonus:0,token:'',me:null,trial:true};
 try{Object.assign(S,JSON.parse(mem.get('aurix-app')||'{}'))}catch(e){}
 if(!S.code)S.code=Math.random().toString(36).slice(2,8);
 const save=()=>mem.set('aurix-app',JSON.stringify(S));
@@ -67,16 +73,17 @@ const active=()=>S.until>Date.now();
 const left=()=>Math.max(0,Math.ceil((S.until-Date.now())/DAY));
 
 /* ===== Telegram ===== */
+const WANT=new URLSearchParams(location.search).get('go');
 let tg=null, user=null;
 const fromTG=/tgWebApp/.test(location.hash)||!!window.TelegramWebviewProxy;
 function startTG(){const w=window.Telegram&&Telegram.WebApp;if(!w||!w.initData)return;tg=w;
   try{tg.ready();tg.expand();tg.setHeaderColor('#020617');tg.setBackgroundColor('#020617');tg.disableVerticalSwipes&&tg.disableVerticalSwipes();tg.BackButton&&tg.BackButton.onClick(close)}catch(e){}
-  user=tg.initDataUnsafe&&tg.initDataUnsafe.user||null;if(user)S.code=String(user.id);method='stars';render();installUI();pull()}
+  user=tg.initDataUnsafe&&tg.initDataUnsafe.user||null;if(user)S.code=String(user.id);method='stars';render();installUI();pull();if(WANT==='pay')payOpen();else obStart()}
 if(fromTG){const s=document.createElement('script');s.src='https://telegram.org/js/telegram-web-app.js';s.onload=startTG;document.head.appendChild(s)}
 
 /* ===== база: свой профиль, подписка и друзья ===== */
 async function call(path,body){const r=await fetch(C.api+path,{method:'POST',headers:{'content-type':'application/json',...(S.token?{'x-aurix-token':S.token}:{})},body:JSON.stringify(body||{})});if(r.status===401)return{denied:true};if(!r.ok)throw new Error(r.status);return r.json()}
-function take(m){user={id:m.id,first_name:m.name,username:m.username,admin:!!m.admin};S.me=user;S.code=String(m.id);S.joined=m.joined;S.bonus=m.bonus;S.key=m.key;
+function take(m){user={id:m.id,first_name:m.name,username:m.username,admin:!!m.admin};S.me=user;S.code=String(m.id);S.joined=m.joined;S.bonus=m.bonus;S.key=m.key;if(C.live||m.trial===false)S.trial=m.trial!==false;
   if(C.live||m.until>Date.now())S.until=m.until;save();render()}
 async function pull(){if(!C.api||!(tg||S.token))return;try{const m=await call('/me',tg?{init:tg.initData}:{});if(m.denied){if(!tg)forget()}else take(m)}catch(e){}}
 function forget(){S.token='';S.me=null;S.key='';S.joined=S.bonus=0;S.code='';S.until=0;user=null;if($('#s-owner').classList.contains('cur'))go('home');if(vpn!=='off'){command('disconnect');set('off')}save();render()}
@@ -84,7 +91,7 @@ let ticket=null,poll=0;
 async function login(){ticket=null;const b=$('#lgGo');b.removeAttribute('href');b.classList.add('wait');open('login');
   try{const x=await call('/login');if(!x.url)throw 0;ticket={code:x.code,secret:x.secret,end:Date.now()+6e5};b.href=x.url;b.classList.remove('wait')}catch(e){close();toast(t('lg_err'))}}
 async function look(){clearTimeout(poll);if(!ticket)return;if(Date.now()>ticket.end){ticket=null;return}
-  const k=ticket;try{const r=await call('/login/check',{code:k.code,secret:k.secret});if(r.token&&ticket===k){ticket=null;S.token=r.token;take(r.me);if(cur==='login')close();toast(t('lg_ok'));return}}catch(e){}
+  const k=ticket;try{const r=await call('/login/check',{code:k.code,secret:k.secret});if(r.token&&ticket===k){ticket=null;S.token=r.token;take(r.me);if(cur==='login')close();toast(t('lg_ok'));if(ob===0)obNext();return}}catch(e){}
   if(ticket===k&&!document.hidden)poll=setTimeout(look,2500)}
 const logged=()=>!!(tg||S.token);
 
@@ -117,7 +124,7 @@ async function sync(){const v=await check();if(v===true&&vpn!=='on')set('on');el
 
 /* возвращает true, если вместо подключения открылось окно */
 function connect(){
-  if(!active()){open('pay');return true}
+  if(!active()){payOpen();return true}
   if(C.live&&!S.setup){openSetup();return true}
   buzz(15);set('con');command('connect');
   wait=setTimeout(async()=>{const v=await check();if(vpn!=='con')return;set(v===false?'off':'on');if(v!==false)buzz([20,40,20])},C.live?3500:1900);
@@ -128,9 +135,12 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){sync();pa
 
 /* ===== отрисовка ===== */
 let plan=1, method='sbp';
+const canTry=()=>!!C.trial&&S.trial&&!active();
+const offer=()=>plan<0?C.trial:C.plans[plan];
+const tr=k=>t(k).replace('%',days(C.trial.days)).replace('#',money(C.trial.price));
 const METHODS=()=>tg?[['stars','star','m_stars','m_stars_s']]:[['sbp','sbp','m_sbp','m_sbp_s'],['card','card','m_card','']];
 const refText=()=>!C.refDays?t('inv_plain'):lang==='en'?`+${days(C.refDays)} for you and your friend`:lang==='tm'?`Size we dostuňyza +${days(C.refDays)}`:`+${days(C.refDays)} вам и другу`;
-const refLong=()=>!C.refDays?t('inv_plain')+'.':lang==='en'?`When a friend gets a plan, you both receive ${days(C.refDays)} free.`:lang==='tm'?`Dostuňyz ýazylyş alanda, ikiňize-de ${days(C.refDays)} sowgat.`:`Друг оформит подписку, и вы оба получите ${days(C.refDays)} в подарок.`;
+const refLong=()=>!C.refDays?t('inv_plain')+'.':lang==='en'?`When a friend pays for 30 days or more, you both receive ${days(C.refDays)} free.`:lang==='tm'?`Dostuňyz 30 gün ýa-da köp töläninde, ikiňize-de ${days(C.refDays)} sowgat.`:`Друг оплатит подписку от 30 дней, и вы оба получите ${days(C.refDays)} в подарок.`;
 const refLink=()=>'https://t.me/'+C.bot+(logged()?'?start=ref_'+S.code:'');
 function render(){
   document.documentElement.lang=lang==='tm'?'tk':lang;
@@ -138,7 +148,8 @@ function render(){
   $$('.js-demo').forEach(e=>e.hidden=C.live);
   const p=active()?(lang==='en'?days(left())+' left, until '+date(S.until):lang==='tm'?days(left())+' galdy, '+date(S.until)+' çenli':(left()%10===1&&left()%100!==11?'Остался ':'Осталось ')+days(left())+', до '+date(S.until)):t('no_plan');
   $('#planTxt').textContent=active()?t('till_s').replace('%',date(S.until)):p;$('#planTxt2').textContent=p;
-  $('#planBtn').textContent=t(active()?'renew':'get_plan');$('#planBtn').classList.toggle('hot',!active()||left()<=3);
+  if(canTry())$('#planTxt').textContent=tr('tr_row');else if(plan<0)plan=1;
+  $('#planBtn').textContent=t(active()?'renew':canTry()?'tr_btn':'get_plan');$('#planBtn').classList.toggle('hot',!active()||left()<=3);
   $$('.js-refs').forEach(e=>e.textContent=refText());$$('.js-refl').forEach(e=>e.textContent=refLong());
   $('#refLink').textContent=refLink().replace('https://','');
   $('#nJoin').textContent=S.joined;$('#nDays').textContent=S.bonus;$$('.js-guest').forEach(e=>e.hidden=logged()||!C.api);$('#ownRow').hidden=!(S.me&&S.me.admin&&logged());$('#lgOut').hidden=!S.token||!!tg;
@@ -146,14 +157,15 @@ function render(){
   $('#uname').textContent=name;$('#ava').textContent=[...name][0]||'A';$('#uid').textContent=user?(user.username?'@'+user.username:'ID '+user.id):'AURIX VPN';
   $$('#langs button').forEach(b=>b.classList.toggle('sel',b.dataset.l===lang));
   const base=C.plans[0].price/C.plans[0].days;
-  $('#plans').innerHTML=C.plans.map((x,i)=>{const cut=Math.round((1-x.price/(base*x.days))*100);return `<button class="opt${i===plan?' sel':''}" data-a="plan" data-i="${i}" aria-pressed="${i===plan}"><span class="tx"><b>${days(x.days)}${cut>=5?`<span class="save">−${cut}%</span>`:''}</b><small>${money(Math.round(x.price/x.days*10)/10)} ${lang==='en'?'a day':lang==='tm'?'günde':'в день'}</small></span><span class="pr">${money(x.price)}</span></button>`}).join('');
+  $('#plans').innerHTML=(canTry()?`<button class="opt${plan<0?' sel':''}" data-a="plan" data-i="-1" aria-pressed="${plan<0}"><span class="tx"><b>${days(C.trial.days)}<span class="save">${t('tr_tag')}</span></b><small>${t('tr_s')}</small></span><span class="pr">${money(C.trial.price)}</span></button>`:'')+C.plans.map((x,i)=>{const cut=Math.round((1-x.price/(base*x.days))*100);return `<button class="opt${i===plan?' sel':''}" data-a="plan" data-i="${i}" aria-pressed="${i===plan}"><span class="tx"><b>${days(x.days)}${cut>=5?`<span class="save">−${cut}%</span>`:''}</b><small>${money(Math.round(x.price/x.days*10)/10)} ${lang==='en'?'a day':lang==='tm'?'günde':'в день'}</small></span><span class="pr">${money(x.price)}</span></button>`}).join('');
   $('#meth').innerHTML=METHODS().map(m=>`<button class="opt${m[0]===method?' sel':''}" data-a="meth" data-m="${m[0]}" aria-pressed="${m[0]===method}"><svg class="ic"><use href="#i-${m[1]}"/></svg><span class="tx"><b>${t(m[2])}</b>${m[3]?`<small>${t(m[3])}</small>`:''}</span></button>`).join('');
-  $('#payBtn').textContent=t('pay')+' '+money(C.plans[plan].price);
+  $('#payBtn').textContent=t('pay')+' '+money(offer().price);
   $('#doneTxt').textContent=t('done_s')+' '+date(S.until);
   $('#s1').textContent=lang==='tm'?C.client.name+' '+t('s1').toLowerCase():t('s1')+' '+C.client.name;
   $$('#oses button').forEach(b=>b.classList.toggle('sel',b.dataset.o===os));
   const d=Object.entries(C.docs).filter(x=>x[1]);$('#docs').hidden=!d.length;
   $('#docs').innerHTML=d.map(([k,u])=>`<a class="row" href="${encodeURI(u)}" target="_blank" rel="noopener"><svg class="ic"><use href="#i-doc"/></svg><div class="tx"><b>${t('d_'+k)}</b></div><svg class="ic go"><use href="#i-chev"/></svg></a>`).join('');
+  if(ob>=0)obShow();
   paint();
 }
 
@@ -189,10 +201,27 @@ addEventListener('appinstalled',()=>{ask=null;$$('.js-inst').forEach(e=>e.hidden
 function install(){if(tg){tg.addToHomeScreen();return}if(ask){ask.prompt();ask.userChoice.finally(()=>{ask=null})}else open(iOS?'ios':'inst')}
 
 function openSetup(){open('setup')}
+function payOpen(){plan=canTry()?-1:1;render();open('pay')}
+
+/* ===== первый запуск: три экрана, показываем один раз ===== */
+let ob=-1;
+const obSteps=()=>['hi',...(canTry()?['try']:[]),'orb'];
+function obShow(){const L=obSteps(),k=L[ob];if(!k)return obEnd();const el=$('#ob');el.hidden=false;el.dataset.k=k;
+  const guest=C.api&&!logged();
+  if(C.trial)$('#obPr').textContent=money(C.trial.price);
+  $('#obT').textContent=t(k==='hi'?'ob1':k==='try'?'ob2':'ob3');
+  $('#obS').textContent=k==='hi'?t('ob1s')+(guest?' '+t('ob1g'):''):k==='try'?tr('ob2s'):t('ob3s');
+  $('#obMain').textContent=k==='hi'?t(guest?'lg':'next'):k==='try'?t('tr_btn'):t('ob_go');
+  $('#obSkip').textContent=t('lat');$('#obSkip').style.visibility=(k==='hi'&&!guest)||k==='orb'?'hidden':'';
+  $('#obDots').innerHTML=L.map((x,i)=>`<i${i===ob?' class="c"':''}></i>`).join('')}
+function obMain(){const k=$('#ob').dataset.k;if(k==='hi'&&C.api&&!logged())return login();if(k==='try')return payOpen();obNext()}
+function obNext(){ob++;obShow()}
+function obEnd(){ob=-1;$('#ob').hidden=true;document.body.classList.remove('first');$('.app').inert=$('#nav').inert=false;mem.set('aurix-ob','1')}
+function obStart(){if(mem.get('aurix-ob'))return;ob=0;document.body.classList.add('first');$('.app').inert=$('#nav').inert=true;obShow()}
 function pay(){
   if(C.live&&!logged()){login();return}
   if(C.live){toast(t('later'));return}            // здесь будет запрос на оплату к базе
-  const from=Math.max(Date.now(),S.until);S.until=from+C.plans[plan].days*DAY;save();render();buzz(15);open('done');
+  const from=Math.max(Date.now(),S.until);S.until=from+offer().days*DAY;S.trial=false;plan=1;save();render();buzz(15);open('done');
 }
 const url=u=>{if(tg)tg.openLink(u);else window.open(u,'_blank','noopener')};
 
@@ -200,12 +229,14 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   switch(d.a){
     case'power':power();break;
     case'go':go(d.p);break;
-    case'open':open(d.s);break;
+    case'open':if(d.s==='pay')payOpen();else open(d.s);break;
+    case'ob-main':obMain();break;
+    case'ob-skip':obNext();break;
     case'close':close();break;
     case'plan':plan=+d.i;render();break;
     case'meth':method=d.m;render();break;
     case'pay':pay();break;
-    case'after-pay':go('home');if(vpn!=='off'||!connect())close();break;
+    case'after-pay':obEnd();go('home');if(vpn!=='off'||!connect())close();break;
     case'login':login();break;
     case'lg-go':if(ticket){clearTimeout(poll);poll=setTimeout(look,2500)}break;
     case'logout':call('/logout').catch(()=>{});forget();break;
@@ -224,14 +255,14 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   }});
 
 /* для owner.js */
-window.AURIX={go,open,close,toast,date,days,money,openTG:u=>{if(tg)tg.openTelegramLink(u);else window.open(u,'_blank','noopener')},
+window.AURIX={bot:C.bot,go,open,close,toast,date,days,money,openTG:u=>{if(tg)tg.openTelegramLink(u);else window.open(u,'_blank','noopener')},
   owner:async b=>{const r=await fetch(C.ownerApi,{method:'POST',headers:{'content-type':'application/json',...(S.token?{'x-aurix-token':S.token}:{})},body:JSON.stringify({...b,...(tg?{init:tg.initData}:{})})});if(!r.ok)throw new Error(r.status);return r.json()}};
 
 /* ===== старт ===== */
 if(S.token&&S.me)user=S.me;
 render();installUI();pull();
 if(vpn==='on')set('on');else{S.since=0;save()}
-if(!fromTG){const h=location.hash.slice(1);if(h==='pay')open('pay');else if(PAGES.includes(h))go(h)}
+if(!fromTG){const h=location.hash.slice(1);if(h==='pay'||WANT==='pay')payOpen();else if(PAGES.includes(h))go(h);else obStart()}
 sync();
 if('serviceWorker'in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
