@@ -142,6 +142,8 @@ async function work() {
 }
 const askNews = async (id: J) => { await db('app_cast_wait', { p_on: true }); return send(id, 'Пришлите одно сообщение для всех: текст, фото или видео с подписью. Сначала я покажу, как оно выглядит, и спрошу ещё раз.\n\nПередумали? Отправьте /cancel'); };
 
+const askReply = (id: J, to: J) => send(id, `Напишите ответ, я передам его человеку.\n#id${to}`, { reply_markup: { force_reply: true, input_field_placeholder: 'Ваш ответ' } });
+
 async function onUpdate(up: J) {
   const cb = up.callback_query;
   if (cb) {
@@ -151,6 +153,8 @@ async function onUpdate(up: J) {
     if (cb.data === 'help') return send(chat, t.ask);
     if (cb.data === 'app') { if (!await sendApp(chat, cb.from)) await send(chat, SITE + 'app/AURIX.apk'); return; }
     if (cb.data === 'mute') { await db('app_flag', { p_id: cb.from.id, p_news: false }); return send(chat, t.muted); }
+    const to = /^to_(\d{1,15})$/.exec(cb.data || '');
+    if (to) return String(cb.from.id) === await db('app_admin') ? askReply(chat, to[1]) : undefined;
     const cast = /^cast_([yn])_(\d{1,15})$/.exec(cb.data || '');
     if (cast) {
       if (String(cb.from.id) !== await db('app_admin')) return;
@@ -191,14 +195,21 @@ async function onUpdate(up: J) {
       return send(id, `Людей: ${s.users} (за сутки ${s.today})\nПодписок сейчас: ${s.active}\nПришли по приглашению: ${s.joined}\nОплат: ${s.paid}`);
     }
     if (/^\/gift\b/.test(text)) {
-      const g = /^\/gift\s+(\d{1,15})\s+(\d{1,4})\s*$/.exec(text);
-      if (!g || !Number(g[2])) return send(id, 'Напишите так: /gift ID дни');
+      const g = /^\/gift\s+(?:#?id)?(\d{1,15})\s+(\d{1,4})\s*$/i.exec(text);
+      if (!g || !Number(g[2])) return send(id, 'Напишите номер человека и сколько дней подарить, например:\n/gift ' + id + ' 30\n\nПроще на странице владельца: нажмите на человека и выберите дни.');
       if (!await db('app_me', { p_id: Number(g[1]) })) return send(id, 'Такого человека нет: он ещё не запускал бота.');
       const until = await db('app_add_days', { p_id: Number(g[1]), p_days: Number(g[2]) });
       return send(id, 'Готово. Подписка до ' + String(until).slice(0, 10).split('-').reverse().join('.'));
     }
     if (/^\/news\b/.test(text)) return askNews(id);
     if (/^\/cancel\b/.test(text)) return send(id, await db('app_cast_wait', { p_on: false }) ? 'Рассылка отменена.' : 'Отменять нечего.');
+    // Можно и так: «#id123 текст» или просто «id123»
+    const direct = !m.reply_to_message && /^#?id\s?(\d{4,15})[.,:]?(?:\s+([\s\S]+))?$/i.exec(text.trim());
+    if (direct) {
+      if (!direct[2]) return askReply(id, direct[1]);
+      const r = await send(direct[1], direct[2]);
+      return send(id, r.ok ? 'Отправлено.' : 'Не дошло: человек не запускал бота или остановил его.');
+    }
     if (!m.reply_to_message && !text.startsWith('/') && await db('app_cast_wait', { p_on: false })) {
       const c = await db('app_cast_new', { p_chat: id, p_msg: m.message_id });
       if (!c.n) return send(id, 'Пока некому отправлять: кроме вас, в боте никого нет.');
@@ -207,14 +218,14 @@ async function onUpdate(up: J) {
       return send(id, `Так это увидят люди. Отправить? Получателей: ${c.n}.`, { reply_markup: { inline_keyboard: [[{ text: 'Отправить всем', callback_data: 'cast_y_' + c.id }], [{ text: 'Отмена', callback_data: 'cast_n_' + c.id }]] } });
     }
     const src = m.reply_to_message, to = src && ((src.text || src.caption || '').match(/#id(\d+)/) || [])[1];
-    if (!to) return send(id, 'Чтобы ответить человеку, нажмите «Ответить» на сообщении с меткой #id. Чтобы написать всем, отправьте /news');
+    if (!to) return send(id, 'Чтобы ответить человеку, нажмите кнопку «Ответить» под его сообщением. Чтобы написать всем, отправьте /news');
     const r = await api('copyMessage', { chat_id: to, from_chat_id: id, message_id: m.message_id });
     return send(id, r.ok ? 'Отправлено.' : 'Не дошло: человек, возможно, остановил бота.');
   }
   if (/^\/news\b/.test(text)) { await db('app_flag', { p_id: id, p_news: true }); return send(id, t.unmute); }
   if (!admin) return send(id, t.off);
   await api('copyMessage', { chat_id: admin, from_chat_id: id, message_id: m.message_id });
-  await send(admin, `${m.from.first_name || ''}${m.from.username ? ' @' + m.from.username : ''}\n#id${id}\nНажмите «Ответить» на это сообщение, чтобы написать человеку.`);
+  await send(admin, `${m.from.first_name || ''}${m.from.username ? ' @' + m.from.username : ''}\n#id${id}`, { reply_markup: { inline_keyboard: [[{ text: 'Ответить', callback_data: 'to_' + id }]] } });
   return send(id, t.got);
 }
 
