@@ -1,6 +1,6 @@
 /* AURIX — настройки. Меняйте только этот файл. */
 window.AURIX_CONFIG = {
-  live: false,                 // true — когда готовы серверы, база и оплата. Пока false: сайт работает как демо
+  live: false,                 // false — «Скоро запуск», true — когда готовы сервер и оплата
   bot: 'aurixvpn_official_bot',// ник бота без @
   support: 'https://t.me/aurixvpn_official_bot',
   api: 'https://jcqiebpbkkljymqusfwv.supabase.co/functions/v1/aurix', // база AURIX: вход, подписка, друзья

@@ -46,7 +46,7 @@ button,input,a{font:inherit;color:inherit}button{border:0;background:none;cursor
 .inst{display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 15px 0 12px;border-radius:20px;background:var(--panel2);box-shadow:var(--shine);font-weight:700;font-size:14px}
 .inst .ic{width:19px;height:19px;color:var(--cyan)}
 
-.scr{display:none}.scr.cur{display:block}
+.scr{display:none}.scr.cur{display:block}.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}[data-dir=r] .scr.cur{animation:inR .3s cubic-bezier(.2,.8,.2,1)}[data-dir=l] .scr.cur{animation:inL .3s cubic-bezier(.2,.8,.2,1)}@keyframes inR{from{opacity:0;transform:translateX(26px)}}@keyframes inL{from{opacity:0;transform:translateX(-26px)}}
 #s-home.cur{display:flex;flex-direction:column;min-height:calc(100vh - 60px - var(--nav) - 26px - var(--sb) - var(--st));min-height:calc(100svh - 60px - var(--nav) - 26px - var(--sb) - var(--st))}
 .page{padding:10px 0 18px}
 
@@ -75,7 +75,7 @@ button,input,a{font:inherit;color:inherit}button{border:0;background:none;cursor
 .power::after{content:"";position:absolute;z-index:2;pointer-events:none;left:14%;top:5%;width:72%;height:42%;border-radius:50%;background:radial-gradient(70% 90% at var(--gx,36%) var(--gy,24%),rgba(255,255,255,.50),rgba(255,255,255,.08) 62%,transparent 74%)}
 .power .ic{position:relative;z-index:1;width:36%;height:36%;stroke-width:2.1;color:var(--silver);transition:opacity .5s,transform .7s}
 .amark{position:absolute;z-index:1;width:66%;left:17%;top:17%;opacity:0;transform:scale(.72);transition:opacity .7s,transform 1.1s cubic-bezier(.2,1.3,.4,1);filter:drop-shadow(0 6px 14px rgba(2,20,80,.55))}
-.power:active{transform:scale(.955)}
+.power{transition:transform .6s cubic-bezier(.25,1.9,.45,1),box-shadow .8s}.power:active{transform:scale(.91);transition:transform .11s ease-out,box-shadow .8s}
 body.con .rb .band{opacity:.35}body.con .rb .lit{opacity:.55}body.con .rb .spark{opacity:1;animation-duration:1.05s}body.con .liq{opacity:.45}
 body.on .rb .band{opacity:0}body.on .rb .lit{opacity:1}body.on .rb .spark{opacity:.95}
 body.on .power{box-shadow:0 0 80px rgba(20,150,255,.55),0 26px 60px rgba(0,0,0,.35)}
@@ -97,8 +97,6 @@ body.on .sub{color:#CFEFFF;font-weight:700;font-size:17px}
 .row .go{width:18px;height:18px;color:var(--mut)}
 .chip{flex:none;height:40px;padding:0 16px;border-radius:20px;font-weight:700;font-size:14.5px;background:var(--panel2);box-shadow:var(--shine);display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
 .chip.hot{background:linear-gradient(115deg,#0767F0,#0A8CFF 55%,#17B9F2);box-shadow:none;color:#fff}
-.demo{display:flex;align-items:center;justify-content:center;gap:7px;color:var(--mut);font-size:12.5px;padding:10px 0 0;text-align:center}
-.demo i{width:6px;height:6px;border-radius:50%;background:var(--amber);flex:none}
 
 /* ---- pages ---- */
 .pt{font-size:27px;margin:8px 0 8px}.lead{color:var(--mut);margin-bottom:22px;max-width:36ch}
@@ -121,7 +119,7 @@ body.on .sub{color:#CFEFFF;font-weight:700;font-size:17px}
 /* ---- bottom bar ---- */
 .nav{position:fixed;left:50%;bottom:calc(12px + var(--sb));transform:translateX(-50%);z-index:20;width:min(calc(100% - 28px),calc(var(--w) - 28px));height:var(--nav);padding:6px;display:grid;grid-template-columns:repeat(3,1fr);border-radius:28px;background:rgba(14,27,66,.62);box-shadow:var(--shine),0 16px 40px rgba(0,0,0,.45);-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5)}
 .nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:22px;font-size:13px;font-weight:700;color:var(--mut);transition:color .2s,background .2s}
-.nav button.sel{color:#fff;background:var(--panel2)}.nav button.sel .ic{color:var(--cyan)}
+.nav button{position:relative}.nav button.sel{color:#fff}.pill{position:absolute;left:6px;top:6px;bottom:6px;width:calc((100% - 12px)/3);border-radius:22px;background:var(--panel2);box-shadow:var(--shine);transform:translateX(calc(100%*var(--i,0)));transition:transform .42s cubic-bezier(.3,1.25,.5,1)}.nav button.sel .ic{color:var(--cyan)}
 
 /* ---- sheets ---- */
 .veil{position:fixed;inset:0;z-index:40;background:rgba(1,3,12,.55);opacity:0;visibility:hidden;transition:.25s}
@@ -168,6 +166,12 @@ a.big{text-decoration:none}.big.wait{opacity:.5;pointer-events:none}[hidden]{dis
 .obtx{text-align:center;min-height:148px}.obtx h2{font-size:clamp(21px,6.2vw,27px);margin-bottom:10px;text-wrap:balance}.obtx p{color:#C3CEE8;text-wrap:balance}
 .obdots{display:flex;justify-content:center;gap:7px;margin:14px auto 18px}.obdots i{width:7px;height:7px;border-radius:50%;background:rgba(155,169,203,.4)}.obdots i.c{width:22px;border-radius:4px;background:var(--cyan)}
 .oblat{height:48px;margin-top:4px;color:var(--mut);font-weight:700}
+.show .done{animation:pop .5s cubic-bezier(.3,1.6,.5,1) both}.show .done .ic{stroke-dasharray:40;animation:chk .5s .22s ease-out both}@keyframes pop{from{transform:scale(.4);opacity:0}}@keyframes chk{from{stroke-dashoffset:40}to{stroke-dashoffset:0}}
+.sheet{touch-action:pan-y;overscroll-behavior:contain}
+body.soon .state{background:linear-gradient(100deg,#fff 20%,#7DEBFF 50%,#fff 80%) 0 0/220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:gl 6s ease-in-out infinite}@keyframes gl{50%{background-position:100% 0}}
+body.soon .liq{opacity:.5}body.soon .power .ic{opacity:0}body.soon .amark{opacity:.92;transform:none}body.soon .offhint{display:none}
+.o-soon{width:min(270px,66vw,38svh);height:auto}.ob[data-k=soon] .o-soon{display:grid}
+body.lite .liq i,body.lite .orb,body.lite .orb svg.rb,body.lite .obart>*,body.lite .state{animation:none!important}body.lite .nav{-webkit-backdrop-filter:none;backdrop-filter:none;background:#0C1838}body.lite .sheet{-webkit-backdrop-filter:none;backdrop-filter:none;background:#091436}
 .row.solo{background:var(--panel);box-shadow:var(--shine);width:100%;margin-top:14px;border-radius:22px}
 </style>
 </head>
@@ -203,6 +207,7 @@ a.big{text-decoration:none}.big.wait{opacity:.5;pointer-events:none}[hidden]{dis
 
   <main>
   <section class="scr cur" id="s-home">
+    <h1 class="vh">AURIX VPN</h1>
     <div class="hero">
       <div class="orb">
         <svg class="rb" viewBox="0 0 330 330" aria-hidden="true">
@@ -228,7 +233,6 @@ a.big{text-decoration:none}.big.wait{opacity:.5;pointer-events:none}[hidden]{dis
       <div class="row"><svg class="ic"><use href="#i-card"/></svg><div class="tx"><b data-t="plan"></b><small id="planTxt"></small></div><button class="chip hot" data-a="open" data-s="pay" id="planBtn"></button></div>
       <div class="row"><svg class="ic"><use href="#i-gift"/></svg><div class="tx"><b data-t="inv"></b><small class="js-refs"></small></div><button class="chip" data-a="share" data-t="share"></button></div>
     </div>
-    <p class="demo js-demo"><i></i><span data-t="demo"></span></p>
   </section>
 
   <section class="scr page" id="s-friends">
@@ -242,6 +246,7 @@ a.big{text-decoration:none}.big.wait{opacity:.5;pointer-events:none}[hidden]{dis
   </section>
 
   <section class="scr page" id="s-me">
+    <h1 class="vh" data-t="nav3"></h1>
     <div class="who"><div class="ava disp" id="ava"></div><div><b id="uname"></b><small id="uid"></small></div></div>
     <button class="big js-guest" data-a="login" style="margin:0 0 14px" hidden><svg class="ic"><use href="#i-plane"/></svg><span data-t="lg"></span></button>
     <button class="row solo" id="ownRow" data-a="owner" style="margin:0 0 14px" hidden><svg class="ic"><use href="#i-friends"/></svg><div class="tx"><b>Страница владельца</b><small>Люди, подписки, оплаты</small></div><svg class="ic go"><use href="#i-chev"/></svg></button>
@@ -272,14 +277,14 @@ a.big{text-decoration:none}.big.wait{opacity:.5;pointer-events:none}[hidden]{dis
   </main>
 </div>
 
-<nav class="nav" id="nav">
+<nav class="nav" id="nav"><i class="pill" aria-hidden="true"></i>
   <button class="sel" data-a="go" data-p="home"><svg class="ic"><use href="#i-power"/></svg><span data-t="nav1"></span></button>
   <button data-a="go" data-p="friends"><svg class="ic"><use href="#i-friends"/></svg><span data-t="nav2"></span></button>
   <button data-a="go" data-p="me"><svg class="ic"><use href="#i-user"/></svg><span data-t="nav3"></span></button>
 </nav>
 
 <div class="ob" id="ob" role="dialog" aria-modal="true" aria-labelledby="obT" hidden>
-  <div class="obart" aria-hidden="true"><img class="o-hi" src="icons/mark.png" alt=""><div class="o-try disp" id="obPr"></div><div class="o-orb"><svg viewBox="0 0 645 464"><path fill="url(#aL)" d="M322.500 0 0 464h111L322.500 159.700z"/><path fill="url(#aR)" d="M322.500 0 645 464H534L322.500 159.700z"/></svg></div></div>
+  <div class="obart" aria-hidden="true"><img class="o-hi" src="icons/mark.png" alt=""><div class="o-try disp" id="obPr"></div><img class="o-soon" src="icons/mark.png" alt=""><div class="o-orb"><svg viewBox="0 0 645 464"><path fill="url(#aL)" d="M322.500 0 0 464h111L322.500 159.700z"/><path fill="url(#aR)" d="M322.500 0 645 464H534L322.500 159.700z"/></svg></div></div>
   <div class="obtx" aria-live="polite"><h2 class="disp" id="obT"></h2><p id="obS"></p></div>
   <div class="obdots" id="obDots" aria-hidden="true"></div>
   <button class="big" id="obMain" data-a="ob-main"></button>
@@ -293,7 +298,6 @@ a.big{text-decoration:none}.big.wait{opacity:.5;pointer-events:none}[hidden]{dis
   <p class="lbl" data-t="how"></p>
   <div id="meth"></div>
   <button class="big" data-a="pay" id="payBtn"></button>
-  <p class="fine js-demo" data-t="pay_demo"></p>
 </div>
 <div class="sheet" id="sh-done" role="dialog" aria-modal="true" aria-labelledby="h-done"><div class="grab"></div>
   <div class="ctr"><div class="done"><svg class="ic"><use href="#i-check"/></svg></div><h2 class="disp" id="h-done" data-t="done_t"></h2><p class="sp" id="doneTxt" style="margin-top:6px"></p></div>
@@ -313,6 +317,12 @@ a.big{text-decoration:none}.big.wait{opacity:.5;pointer-events:none}[hidden]{dis
     <li><b data-t="s3"></b><small data-t="s3s"></small></li>
   </ol>
   <button class="big" data-a="setup-ok" data-t="ready"></button>
+</div>
+<div class="sheet" id="sh-soon" role="dialog" aria-modal="true" aria-labelledby="soonT"><div class="grab"></div>
+  <div class="ctr"><div class="done" id="soonDone" hidden><svg class="ic"><use href="#i-check"/></svg></div><h2 class="disp" id="soonT"></h2><p class="sp" id="soonX" style="margin-top:8px"></p></div>
+  <button class="big" id="soonGo" data-a="notify"><svg class="ic"><use href="#i-plane"/></svg><span></span></button>
+  <p class="fine" id="soonHow" data-t="soon_how"></p>
+  <button class="oblat" style="width:100%" data-a="close" data-t="ok"></button>
 </div>
 <div class="sheet" id="sh-login" role="dialog" aria-modal="true" aria-labelledby="h-login"><div class="grab"></div>
   <div class="sh"><h2 class="disp" id="h-login" data-t="lg_t"></h2><button class="x" data-a="close" aria-label="×"><svg class="ic"><use href="#i-x"/></svg></button></div>
