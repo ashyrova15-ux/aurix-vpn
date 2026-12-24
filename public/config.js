@@ -8,13 +8,12 @@ window.AURIX_CONFIG = {
   ownerApi: 'https://jcqiebpbkkljymqusfwv.supabase.co/functions/v1/owner', // страница владельца
   siteUrl: '',                 // адрес сайта, если нужен свой домен (пусто = текущий адрес)
 
-  // Цены: пример, поменяйте на свои. price — в рублях, stars — в Telegram Stars
+  // Цены. price — в рублях (примерно), stars — сколько звёзд спишется. Звёзды менять вместе со STARS в server/bot.ts
   plans: [
-    { days: 30,  price: 450 },
-    { days: 90,  price: 1210 },
-    { days: 365, price: 4380 }
+    { days: 1,  price: 10,  stars: 6 },
+    { days: 30, price: 345, stars: 210 }
   ],
-  trial: { days: 3, price: 10 }, // пробный период, один раз на человека (null — убрать)
+  trial: { days: 3 },          // бесплатно, один раз на человека (null — убрать)
   refDays: 3,                  // сколько дней дарим вам и другу (0 — не показывать)
 
   // Приложение, которое держит само VPN-соединение. Кнопка на сайте управляет им

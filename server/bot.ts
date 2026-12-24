@@ -4,6 +4,9 @@ const SITE = 'https://aurixvpn.aurixvpnsupport.workers.dev/';
 const BOT = 'aurixvpn_official_bot';
 const HOOK = E('SUPABASE_URL') + '/functions/v1/aurix/hook';
 type J = any;
+// Цены: дни → звёзды. Менять вместе с plans в public/config.js. Одна звезда ≈ 1,64 ₽ для покупателя (декабрь 2026)
+const STARS: Record<number, number> = { 1: 6, 30: 210 };
+const TRIAL_DAYS = 3;
 
 const TXT = {
   ru: { hi: n => `<b>${n}, это AURIX</b>\n\nОдна кнопка, чтобы включить и выключить VPN. Сервер выбирается сам.\n\nОткройте приложение, чтобы начать.`,
@@ -15,6 +18,9 @@ const TXT = {
         renew: 'Продлить', d3: (d: string) => `Подписка AURIX закончится ${d}. Продлите заранее: дни прибавятся к оставшимся.`, d1: (d: string) => `Подписка AURIX закончится ${d}, осталось меньше суток.`, d0: () => 'Подписка AURIX закончилась. Продлите, чтобы снова подключаться.',
         mute: 'Не присылать новости', muted: 'Хорошо, новости больше не пришлём. Напоминания о подписке останутся. Вернуть новости: /news',
         unmute: 'Новости снова включены.',
+        inv: (d: number) => `AURIX VPN: ${d === 1 ? '1 день' : d + ' дней'}`, invd: 'Разовая оплата, само ничего не продлевается. Дни прибавляются к оставшимся.', invno: 'Счёт устарел. Откройте AURIX и нажмите «Оплатить» ещё раз.',
+        paid: (d: string) => `Оплата прошла. Подписка AURIX работает до ${d}.`, back: 'Мы вернули вам звёзды за подписку AURIX. Дни за эту оплату убраны.',
+        terms: 'Условия AURIX появятся здесь до начала продаж.',
         off: 'Поддержка ещё настраивается. Напишите чуть позже.' },
   en: { hi: n => `<b>${n}, this is AURIX</b>\n\nOne button turns your VPN on and off. The server is picked for you.\n\nOpen the app to start.`,
         open: 'Open AURIX', share: 'Invite a friend', help: 'Support',
@@ -25,6 +31,9 @@ const TXT = {
         renew: 'Extend', d3: (d: string) => `Your AURIX plan ends on ${d}. Extend early and the days add up.`, d1: (d: string) => `Your AURIX plan ends on ${d}, less than a day left.`, d0: () => 'Your AURIX plan has ended. Extend it to connect again.',
         mute: 'Stop news', muted: 'OK, no more news. Plan reminders will stay. Turn news back on: /news',
         unmute: 'News is on again.',
+        inv: (d: number) => `AURIX VPN: ${d} ${d === 1 ? 'day' : 'days'}`, invd: 'One payment, nothing renews by itself. Days add to what you have left.', invno: 'This invoice has expired. Open AURIX and tap Pay again.',
+        paid: (d: string) => `Payment received. Your AURIX plan is active until ${d}.`, back: 'We have refunded your Stars for AURIX. The days from that payment are removed.',
+        terms: 'AURIX terms will be here before sales start.',
         off: 'Support is being set up. Please write a bit later.' },
   tk: { hi: n => `<b>${n}, bu AURIX</b>\n\nVPN-i bir düwme açýar we öçürýär. Serwer özi saýlanýar.\n\nBaşlamak üçin programmany açyň.`,
         open: 'AURIX-i açmak', share: 'Dostuňy çagyr', help: 'Goldaw',
@@ -35,6 +44,9 @@ const TXT = {
         renew: 'Uzaltmak', d3: (d: string) => `AURIX ýazylyşyňyz ${d} gutarýar. Öňünden uzaltsaňyz, günler goşulýar.`, d1: (d: string) => `AURIX ýazylyşyňyz ${d} gutarýar, bir günden az galdy.`, d0: () => 'AURIX ýazylyşyňyz gutardy. Täzeden birikmek üçin uzaldyň.',
         mute: 'Habar ibermäň', muted: 'Bolýar, habar ibermeris. Ýazylyş ýatlatmalary galar. Habarlary açmak: /news',
         unmute: 'Habarlar täzeden açyldy.',
+        inv: (d: number) => `AURIX VPN: ${d} gün`, invd: 'Bir gezeklik töleg, özi uzaldylmaýar. Günler galanlaryň üstüne goşulýar.', invno: 'Hasabyň möhleti gutardy. AURIX-i açyp, «Tölemek» düwmesine täzeden basyň.',
+        paid: (d: string) => `Töleg geçdi. AURIX ýazylyşyňyz ${d} çenli işleýär.`, back: 'AURIX üçin ýyldyzlaryňyzy yzyna gaýtardyk. Şol tölegiň günleri aýryldy.',
+        terms: 'AURIX şertleri satuw başlamazdan öň şu ýerde bolar.',
         off: 'Goldaw heniz sazlanýar. Biraz soňrak ýazyň.' }
 };
 const say = (u: J) => (TXT as J)[(u.language_code || 'ru').slice(0, 2)] || TXT.ru;
@@ -144,6 +156,25 @@ const askNews = async (id: J) => { await db('app_cast_wait', { p_on: true }); re
 
 const askReply = (id: J, to: J) => send(id, `Напишите ответ, я передам его человеку.\n#id${to}`, { reply_markup: { force_reply: true, input_field_placeholder: 'Ваш ответ' } });
 
+/* ===== оплата звёздами ===== */
+// Telegram ждёт ответ 10 секунд, иначе отменит оплату
+async function preCheckout(q: J) {
+  let ok = false;
+  try { ok = q.currency === 'XTR' && /^\d{1,15}$/.test(q.invoice_payload) && !!await db('app_pay_check', { p_payment: Number(q.invoice_payload), p_stars: q.total_amount }); } catch (e) { console.error((e as Error).message); }
+  return api('answerPreCheckoutQuery', { pre_checkout_query_id: q.id, ok, ...(ok ? {} : { error_message: say(q.from).invno }) });
+}
+// Если база не ответит, здесь будет ошибка, и Telegram пришлёт сообщение об оплате ещё раз
+async function paidStars(m: J) {
+  const p = m.successful_payment;
+  if (p.currency !== 'XTR') return;
+  const r = /^\d{1,15}$/.test(p.invoice_payload) ? await db('app_stars_paid', { p_payment: Number(p.invoice_payload), p_charge: p.telegram_payment_charge_id, p_stars: p.total_amount }) : null;
+  if (r && r.dup) return;
+  const owner = await db('app_admin').catch(() => null), who = `${m.from.first_name || ''}${m.from.username ? ' @' + m.from.username : ''}\n#id${m.from.id}`;
+  if (!r) { if (owner) await send(owner, `Пришла оплата ${p.total_amount} ⭐, но счёт не найден. Дни не добавлены, ответьте человеку.\n${who}`).catch(() => null); return; }
+  await send(m.chat.id, say(m.from).paid(day(r.until, String(m.from.language_code || 'ru').slice(0, 2)))).catch(() => null);
+  if (owner) await send(owner, `Оплата ${p.total_amount} ⭐, дней: ${r.days}\n${who}`).catch(() => null);
+}
+
 async function onUpdate(up: J) {
   const cb = up.callback_query;
   if (cb) {
@@ -163,6 +194,20 @@ async function onUpdate(up: J) {
       if (n >= 0 && cast[1] === 'y') await work();
       return;
     }
+    const back = /^ref_([yn])_(\d{1,15})$/.exec(cb.data || '');
+    if (back) {
+      if (String(cb.from.id) !== await db('app_admin')) return;
+      const edit = (text: string) => api('editMessageText', { chat_id: chat, message_id: cb.message.message_id, text });
+      if (back[1] === 'n') return edit('Возврат отменён.');
+      const p = await db('app_refund_get', { p_payment: Number(back[2]) });
+      if (!p) return edit('Эта оплата уже возвращена.');
+      const r = await api('refundStarPayment', { user_id: p.user, telegram_payment_charge_id: p.charge });
+      if (!r.ok && !/ALREADY_REFUNDED/.test(r.description || '')) return edit('Telegram не вернул звёзды: ' + (r.description || 'ошибка') + '. Дни не тронуты.');
+      await db('app_refund_done', { p_payment: Number(back[2]) });
+      const u = await api('getChat', { chat_id: p.user });
+      await send(p.user, say({ language_code: u.result?.language_code }).back);
+      return edit(`Возвращено: ${p.stars} ⭐.`);
+    }
     const code = (/^in_([0-9a-f]{24})$/.exec(cb.data || '') || [])[1];
     if (code) {
       await enter(cb.from);
@@ -172,7 +217,7 @@ async function onUpdate(up: J) {
     return;
   }
   const m = up.message;
-  if (!m || m.chat.type !== 'private') return;
+  if (!m || m.chat.type !== 'private' || m.refunded_payment) return;
   const text = m.text || '', id = m.from.id, t = say(m.from);
   const start = /^\/start(?:\s+(\S+))?/.exec(text);
   if (start) {
@@ -185,14 +230,15 @@ async function onUpdate(up: J) {
     return hello(id, m.from);
   }
   if (/^\/id\b/.test(text)) return send(id, String(id));
-  if (/^\/help\b/.test(text)) return send(id, t.ask);
+  if (/^\/(help|paysupport)\b/.test(text)) return send(id, t.ask);
+  if (/^\/terms\b/.test(text)) return send(id, t.terms);
   if (/^\/app\b/.test(text)) { if (!await sendApp(id, m.from)) await send(id, SITE + 'app/AURIX.apk'); return; }
 
   const admin = await db('app_admin');
   if (admin && String(id) === admin) {
     if (/^\/stats\b/.test(text)) {
       const s = await db('app_stats');
-      return send(id, `Людей: ${s.users} (за сутки ${s.today})\nПодписок сейчас: ${s.active}\nПришли по приглашению: ${s.joined}\nОплат: ${s.paid}`);
+      return send(id, `Людей: ${s.users} (за сутки ${s.today})\nПодписок сейчас: ${s.active}\nПришли по приглашению: ${s.joined}\nБесплатных проб: ${s.trials ?? 0}\nОплат: ${s.paid}, звёзд: ${s.stars ?? 0} ⭐`);
     }
     if (/^\/gift\b/.test(text)) {
       const g = /^\/gift\s+(?:#?id)?(\d{1,15})\s+(\d{1,4})\s*$/i.exec(text);
@@ -200,6 +246,13 @@ async function onUpdate(up: J) {
       if (!await db('app_me', { p_id: Number(g[1]) })) return send(id, 'Такого человека нет: он ещё не запускал бота.');
       const until = await db('app_add_days', { p_id: Number(g[1]), p_days: Number(g[2]) });
       return send(id, 'Готово. Подписка до ' + String(until).slice(0, 10).split('-').reverse().join('.'));
+    }
+    if (/^\/refund\b/.test(text)) {
+      const g = /^\/refund\s+(?:#?id)?(\d{1,15})\s*$/i.exec(text);
+      if (!g) return send(id, 'Напишите номер человека, например:\n/refund ' + id);
+      const p = await db('app_refund_find', { p_id: Number(g[1]) });
+      if (!p) return send(id, 'У этого человека нет оплат звёздами.');
+      return send(id, `Вернуть ${p.stars} ⭐ за последнюю оплату? Дни (${p.days}) уберутся.\n#id${g[1]}`, { reply_markup: { inline_keyboard: [[{ text: 'Вернуть', callback_data: 'ref_y_' + p.id }], [{ text: 'Отмена', callback_data: 'ref_n_' + p.id }]] } });
     }
     if (/^\/news\b/.test(text)) return askNews(id);
     if (/^\/cancel\b/.test(text)) return send(id, await db('app_cast_wait', { p_on: false }) ? 'Рассылка отменена.' : 'Отменять нечего.');
@@ -242,6 +295,8 @@ export async function handler(req: Request): Promise<Response> {
   if (path === '/hook' && req.method === 'POST') {
     if (req.headers.get('x-telegram-bot-api-secret-token') !== await hookKey()) return plain('no', 403);
     const up = await req.json().catch(() => null);
+    if (up?.pre_checkout_query) { await preCheckout(up.pre_checkout_query); return plain('ok'); }
+    if (up?.message?.successful_payment) { await paidStars(up.message); return plain('ok'); }
     if (up) (globalThis as J).EdgeRuntime.waitUntil(onUpdate(up).catch((e) => console.error(e.message)));
     return plain('ok');
   }
@@ -251,7 +306,7 @@ export async function handler(req: Request): Promise<Response> {
     return plain('ok');
   }
   if (path === '/setup') {
-    const r = await api('setWebhook', { url: HOOK, secret_token: await hookKey(), allowed_updates: ['message', 'callback_query'] });
+    const r = await api('setWebhook', { url: HOOK, secret_token: await hookKey(), allowed_updates: ['message', 'callback_query', 'pre_checkout_query'] });
     if (!r.ok) return plain('Telegram не принял токен. Проверьте BOT_TOKEN.', 502);
     await api('setMyCommands', { commands: [{ command: 'start', description: 'Открыть AURIX' }, { command: 'app', description: 'Скачать для Android' }, { command: 'help', description: 'Поддержка' }] });
     const owner = await db('app_admin');
@@ -270,6 +325,20 @@ export async function handler(req: Request): Promise<Response> {
     }
     const me = token && await db('app_session', { p_token: await sha(token) });
     return me ? json(me) : json({ error: 'auth' }, 401);
+  }
+  if (path === '/pay' || path === '/trial') {
+    const u = b.init ? await tgUser(String(b.init)) : null;
+    const me = b.init ? (u && u.id ? await enter(u) : null) : token && await db('app_session', { p_token: await sha(token) });
+    if (!me) return json({ error: 'auth' }, 401);
+    if (path === '/trial') return json(await db('app_trial', { p_id: me.id, p_days: TRIAL_DAYS }) || { error: 'no' });
+    const d = Number(b.days), stars = Object.hasOwn(STARS, d) ? STARS[d] : 0;
+    if (!stars) return json({ error: 'bad' }, 400);
+    const id = await db('app_pay_new', { p_id: me.id, p_days: d, p_stars: stars });
+    if (!id) return json({ error: 'off' });
+    const t = say({ language_code: ({ ru: 'ru', en: 'en', tm: 'tk' } as J)[b.lang] || u?.language_code });
+    const r = await api('createInvoiceLink', { title: t.inv(d), description: t.invd, payload: String(id), provider_token: '', currency: 'XTR', prices: [{ label: t.inv(d), amount: stars }] });
+    if (!r.ok) { console.error('createInvoiceLink', r.description); return json({ error: 'telegram' }, 502); }
+    return json({ url: r.result });
   }
   if (path === '/app') {
     const u = b.init ? await tgUser(String(b.init)) : null;

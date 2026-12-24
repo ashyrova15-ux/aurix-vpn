@@ -1,5 +1,5 @@
 // AURIX: сайт открывается без интернета, а обновления подхватываются сразу
-const CACHE='aurix-v15';
+const CACHE='aurix-v16';
 const SHELL=['./','./app.js','./config.js','./sky.js','./owner.js','./manifest.webmanifest','./icons/icon-192.png','./icons/mark.png','./icons/wordmark.svg','./icons/favicon-32.png','./fonts/manrope-cyrillic.woff2','./fonts/manrope-latin.woff2','./fonts/unbounded-cyrillic.woff2','./fonts/unbounded-latin.woff2'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));

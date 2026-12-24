@@ -12,10 +12,10 @@ tap_on:['Нажмите, чтобы подключить','Tap to connect','Biri
 need:['Оформите подписку, чтобы подключить','Get a plan to connect','Birikmek üçin ýazylyş alyň'],
 tap_off:['Нажмите на логотип, чтобы отключить','Tap the logo to disconnect','Öçürmek üçin nyşana basyň'],
 apk:['Приложение для Android','Android app','Android programmasy'], apk_tg:['Файл придёт в чат с ботом','The bot will send you the file','Faýl bot çatyna geler'], apk_web:['Скачать без Google Play','Download without Google Play','Google Play-siz ýüklemek'], apk_ok:['Файл отправлен в чат с ботом','The file is in your bot chat','Faýl bot çatyna iberildi'],
-tr_tag:['Пробный','Trial','Synag'], tr_s:['Один раз, без автосписания','Once, no auto-renewal','Bir gezek, awtomatiki töleg ýok'], tr_btn:['Попробовать','Try it','Synap gör'], tr_row:['% за #','% for #','% üçin #'],
+tr_tag:['Пробный','Trial','Synag'], tr_s:['Один раз на человека','Once per person','Adam başyna bir gezek'], free:['Бесплатно','Free','Mugt'], tr_btn:['Попробовать','Try it','Synap gör'], tr_row:['% бесплатно','% free','% mugt'],
 ob1:['Добро пожаловать в AURIX','Welcome to AURIX','AURIX-e hoş geldiňiz'], ob1s:['Одна кнопка включает защиту. Сервер выбирается сам.','One button turns protection on. The server is picked for you.','Bir düwme goragy açýar. Serwer özi saýlanýar.'],
 ob1g:['Войдите через Telegram, чтобы подписка была с вами на любом устройстве.','Sign in with Telegram to keep your plan on any device.','Ýazylyşyňyz ähli enjamda bolar ýaly Telegram arkaly giriň.'],
-ob2:['Попробуйте AURIX','Try AURIX','AURIX-i synap görüň'], ob2s:['% за #. Один раз, само ничего не спишется.','% for #. Once, and nothing renews by itself.','% üçin #. Bir gezek, awtomatiki töleg ýok.'],
+ob2:['Попробуйте AURIX','Try AURIX','AURIX-i synap görüň'], ob2s:['% бесплатно. Платить не нужно, само ничего не спишется.','% free. Nothing to pay, and nothing is charged later.','% mugt. Tölemek gerek däl, özi pul alynmaýar.'],
 ob3:['Нажмите на шар','Tap the orb','Şara basyň'], ob3s:['Засветился синим и появился логотип: VPN включён. Нажмите ещё раз, чтобы выключить.','When it glows blue with the logo, VPN is on. Tap again to turn it off.','Gök reňkde ýanyp, nyşan görünse, VPN işleýär. Öçürmek üçin ýene basyň.'],
 next:['Дальше','Next','Indiki'], lat:['Позже','Later','Soň'], ob_go:['Начать','Start','Başlamak'],
 soon:['Скоро запуск','Launching soon','Ýakynda açylýar'], soon_s:['Нажмите, и мы сообщим, когда всё заработает','Tap and we will tell you when it works','Basyň, işläp başlanda habar bereris'],
@@ -39,7 +39,7 @@ inst_r:['Установить приложение','Install the app','Programma
 law:['Сервис для защиты данных и приватности. Соблюдайте законы своей страны.','A data protection and privacy service. Follow the laws of your country.','Maglumatlary goramak hyzmaty. Ýurduňyzyň kanunlaryny berjaý ediň.'],
 nav1:['VPN','VPN','VPN'], nav2:['Друзья','Friends','Dostlar'], nav3:['Профиль','Profile','Profil'],
 pay_t:['Подписка','Plan','Ýazylyş'], pay_s:['Выберите срок. При продлении дни прибавляются.','Choose a period. Extending adds days.','Möhleti saýlaň. Uzaldylanda günler goşulýar.'], how:['Способ оплаты','Payment method','Töleg usuly'],
-m_sbp:['СБП','SBP','SBP'], m_sbp_s:['Перевод из приложения банка','Transfer from your bank app','Bank programmasyndan geçirim'], m_card:['Банковская карта','Bank card','Bank kartasy'], m_stars:['Telegram Stars','Telegram Stars','Telegram Stars'], m_stars_s:['Оплата внутри Telegram','Pay inside Telegram','Telegramyň içinde töleg'],
+m_stars:['Telegram Stars','Telegram Stars','Telegram Stars'], m_stars_s:['Оплата внутри Telegram','Pay inside Telegram','Telegramyň içinde töleg'], st_note:['Звёзды продаёт Telegram, поэтому цена в рублях примерная.','Telegram sells Stars, so the rouble price is approximate.','Ýyldyzlary Telegram satýar, rubl bahasy takmynan.'], pay_off:['Оплата пока закрыта','Payments are not open yet','Töleg entek açyk däl'], tr_no:['Пробный период уже был','You have already used the trial','Synag möhleti eýýäm ulanyldy'], pay_ok:['Оплата прошла, добавляем дни','Payment received, adding days','Töleg geçdi, günler goşulýar'], pay_bad:['Оплата не прошла','Payment failed','Töleg geçmedi'],
 pay:['Оплатить','Pay','Tölemek'],
 done_t:['Подписка готова','Your plan is active','Ýazylyş taýýar'], done_s:['Работает до','Active until','Şu güne çenli:'],
 auto_t:['Автоматический сервер','Automatic server','Awtomatik serwer'],
@@ -91,7 +91,8 @@ if(fromTG){const s=document.createElement('script');s.src='https://telegram.org/
 /* ===== база: свой профиль, подписка и друзья ===== */
 async function call(path,body){const r=await fetch(C.api+path,{method:'POST',headers:{'content-type':'application/json',...(S.token?{'x-aurix-token':S.token}:{})},body:JSON.stringify(body||{})});if(r.status===401)return{denied:true};if(!r.ok)throw new Error(r.status);return r.json()}
 function take(m){user={id:m.id,first_name:m.name,username:m.username,admin:!!m.admin};S.me=user;S.code=String(m.id);S.joined=m.joined;S.bonus=m.bonus;S.key=m.key;if(C.live||m.trial===false)S.trial=m.trial!==false;
-  S.real=m.until;if(soon()&&vpn!=='off')set('off');save();render()}
+  const got=before!==null&&m.until>before;if(got)before=null;
+  S.real=m.until;if(soon()&&vpn!=='off')set('off');save();render();if(got)open('done')}
 async function pull(){if(!C.api||!(tg||S.token))return;try{const m=await call('/me',tg?{init:tg.initData}:{});if(m.denied){if(!tg)forget()}else take(m)}catch(e){}}
 function forget(){S.token='';S.me=null;S.key='';S.joined=S.bonus=0;S.code='';S.real=0;user=null;if($('#s-owner').classList.contains('cur'))go('home');if(vpn!=='off'){command('disconnect');set('off')}save();render()}
 let ticket=null,poll=0;
@@ -143,11 +144,11 @@ function power(){if(soon()){buzz(15);open('soon');return}if(vpn==='off')connect(
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){sync();paint();ticket?look():pull()}});
 
 /* ===== отрисовка ===== */
-let plan=1, method='sbp';
+let plan=1, method='stars';
 const canTry=()=>!!C.trial&&S.trial&&!active();
 const offer=()=>plan<0?C.trial:C.plans[plan];
-const tr=k=>t(k).replace('%',days(C.trial.days)).replace('#',money(C.trial.price));
-const METHODS=()=>tg?[['stars','star','m_stars','m_stars_s']]:[['sbp','sbp','m_sbp','m_sbp_s'],['card','card','m_card','']];
+const tr=k=>t(k).replace('%',days(C.trial.days));
+const METHODS=()=>[['stars','star','m_stars','m_stars_s']];
 const refText=()=>!C.refDays?t('inv_plain'):lang==='en'?`+${days(C.refDays)} for you and your friend`:lang==='tm'?`Size we dostuňyza +${days(C.refDays)}`:`+${days(C.refDays)} вам и другу`;
 const refLong=()=>!C.refDays?t('inv_plain')+'.':lang==='en'?`When a friend pays for 30 days or more, you both receive ${days(C.refDays)} free.`:lang==='tm'?`Dostuňyz 30 gün ýa-da köp töläninde, ikiňize-de ${days(C.refDays)} sowgat.`:`Друг оплатит подписку от 30 дней, и вы оба получите ${days(C.refDays)} в подарок.`;
 const refLink=()=>'https://t.me/'+C.bot+(logged()?'?start=ref_'+S.code:'');
@@ -173,9 +174,9 @@ function render(){
   $('#uname').textContent=name;$('#ava').textContent=[...name][0]||'A';$('#uid').textContent=user?(user.username?'@'+user.username:'ID '+user.id):'AURIX VPN';
   $$('#langs button').forEach(b=>b.classList.toggle('sel',b.dataset.l===lang));
   const base=C.plans[0].price/C.plans[0].days;
-  $('#plans').innerHTML=(canTry()?`<button class="opt${plan<0?' sel':''}" data-a="plan" data-i="-1" aria-pressed="${plan<0}"><span class="tx"><b>${days(C.trial.days)}<span class="save">${t('tr_tag')}</span></b><small>${t('tr_s')}</small></span><span class="pr">${money(C.trial.price)}</span></button>`:'')+C.plans.map((x,i)=>{const cut=Math.round((1-x.price/(base*x.days))*100);return `<button class="opt${i===plan?' sel':''}" data-a="plan" data-i="${i}" aria-pressed="${i===plan}"><span class="tx"><b>${days(x.days)}${cut>=5?`<span class="save">−${cut}%</span>`:''}</b><small>${money(Math.round(x.price/x.days*10)/10)} ${lang==='en'?'a day':lang==='tm'?'günde':'в день'}</small></span><span class="pr">${money(x.price)}</span></button>`}).join('');
+  $('#plans').innerHTML=(canTry()?`<button class="opt${plan<0?' sel':''}" data-a="plan" data-i="-1" aria-pressed="${plan<0}"><span class="tx"><b>${days(C.trial.days)}<span class="save">${t('tr_tag')}</span></b><small>${t('tr_s')}</small></span><span class="pr">${t('free')}</span></button>`:'')+C.plans.map((x,i)=>{const cut=Math.round((1-x.price/(base*x.days))*100);return `<button class="opt${i===plan?' sel':''}" data-a="plan" data-i="${i}" aria-pressed="${i===plan}"><span class="tx"><b>${days(x.days)}${cut>=5?`<span class="save">−${cut}%</span>`:''}</b><small>${money(Math.round(x.price/x.days*10)/10)} ${lang==='en'?'a day':lang==='tm'?'günde':'в день'}</small></span><span class="pr">${money(x.price)}<small>${x.stars} ⭐</small></span></button>`}).join('');
   $('#meth').innerHTML=METHODS().map(m=>`<button class="opt${m[0]===method?' sel':''}" data-a="meth" data-m="${m[0]}" aria-pressed="${m[0]===method}"><svg class="ic"><use href="#i-${m[1]}"/></svg><span class="tx"><b>${t(m[2])}</b>${m[3]?`<small>${t(m[3])}</small>`:''}</span></button>`).join('');
-  $('#payBtn').textContent=t('pay')+' '+money(offer().price);
+  $('#payBtn').textContent=plan<0?t('tr_btn'):t('pay')+' '+offer().stars+' ⭐';$('#payHow').hidden=plan<0;
   $('#doneTxt').textContent=t('done_s')+' '+date(end());
   $('#s1').textContent=lang==='tm'?C.client.name+' '+t('s1').toLowerCase():t('s1')+' '+C.client.name;
   $$('#oses button').forEach(b=>b.classList.toggle('sel',b.dataset.o===os));
@@ -243,7 +244,7 @@ let ob=-1;
 const obSteps=()=>['hi',...(soon()?['soon']:[...(canTry()?['try']:[]),'orb'])];
 function obShow(){const L=obSteps(),k=L[ob];if(!k)return obEnd();const el=$('#ob');el.hidden=false;el.dataset.k=k;
   const guest=C.api&&!logged();
-  if(C.trial)$('#obPr').textContent=money(C.trial.price);
+  if(C.trial)$('#obPr').textContent=days(C.trial.days);
   $('#obT').textContent=t(k==='hi'?'ob1':k==='soon'?'soon':k==='try'?'ob2':'ob3');
   $('#obS').textContent=k==='hi'?t('ob1s')+(guest?' '+t('ob1g'):''):k==='soon'?t('soon_x'):k==='try'?tr('ob2s'):t('ob3s');
   $('#obMain').textContent=k==='hi'?t(guest?'lg':'next'):k==='soon'?t('soon_go'):k==='try'?t('tr_btn'):t('ob_go');
@@ -253,11 +254,26 @@ function obMain(){const k=$('#ob').dataset.k;if(k==='hi'&&C.api&&!logged())retur
 function obNext(){ob++;obShow()}
 function obEnd(){ob=-1;$('#ob').hidden=true;document.body.classList.remove('first');$('.app').inert=$('#nav').inert=false;mem.set('aurix-ob','1')}
 function obStart(){if(mem.get('aurix-ob'))return;ob=0;document.body.classList.add('first');$('.app').inert=$('#nav').inert=true;obShow()}
-function pay(){
+/* Оплата: счёт выставляет бот, дни добавляет только база, когда Telegram подтвердит звёзды */
+let paying=false, before=null, seek=0;
+async function pay(){
   if(soon()){open('soon');return}
   if(!logged()){login();return}
-  toast(t('later'));            // здесь будет запрос на оплату к базе
+  if(paying)return;
+  const who=tg?{init:tg.initData}:{}, b=$('#payBtn'), w=plan>=0&&!tg?window.open('','_blank'):null;   // окно открываем сразу, иначе браузер его не пустит
+  paying=true;b.classList.add('wait');
+  try{
+    if(plan<0){const m=await call('/trial',who);if(m.id){take(m);plan=1;render();open('done')}else toast(t(m.error==='no'?'tr_no':'lg_err'));return}
+    const r=await call('/pay',{...who,days:offer().days,lang});
+    if(!r.url){if(w)w.close();if(r.denied&&!tg){forget();login()}else toast(t(r.error==='off'?'pay_off':'lg_err'));return}
+    before=end();
+    if(tg&&tg.openInvoice)tg.openInvoice(r.url,s=>{if(s==='paid'){toast(t('pay_ok'));waitPaid(8)}else{before=null;if(s==='failed')toast(t('pay_bad'))}});
+    else if(tg)tg.openTelegramLink(r.url);
+    else if(w){w.opener=null;w.location.href=r.url}else location.href=r.url;
+  }catch(e){if(w)w.close();toast(t('lg_err'))}
+  finally{paying=false;b.classList.remove('wait')}
 }
+function waitPaid(n){clearTimeout(seek);if(before===null||!n)return;pull();seek=setTimeout(()=>waitPaid(n-1),1800)}
 const url=u=>{if(tg)tg.openLink(u);else window.open(u,'_blank','noopener')};
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const d=b.dataset;
